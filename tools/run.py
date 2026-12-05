@@ -16,14 +16,14 @@ DISC_VARIABLE = "PSXPORT_TS2_DISC"
 
 def launch(disc: str | None, prepare_only: bool) -> None:
     launcher.preflight()
-    build = launcher.build_product(ROOT, "toystory2_port", os.environ)
+    program = launcher.build_product(ROOT, "toystory2_port", os.environ)
     if prepare_only:
         launcher.say("Toy Story 2 is built and ready.")
         return
     env = player_environment(os.environ, product="toystory2")
     if disc:
         env[DISC_VARIABLE] = disc
-    launcher.exec_product(build / "bin" / "toystory2_port", [], env, ROOT)
+    launcher.exec_product(program, [], env, ROOT)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

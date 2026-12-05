@@ -19,3 +19,13 @@ settings) shows neither, reproduce it as the player starts the game, and fix it;
 
 ## Transcripts (2026-12-05)
 The only transcript evidence is the user report quoted above (2026-12-05); no fix or reproduction yet. Stays open.
+
+## Findings (2026-12-05)
+
+The launcher already runs `build/player/bin/toystory2_port`. The player's settings carry `aspect = 3`, `ires = 0`,
+`fps60 = true`. A source build opens a 960x720 window and does not start fullscreen, and `aspect = 3` follows the
+window, so the picture stays 4:3 and the log warns the wide picture did not happen (`scratch/ws62/p1.log`); at
+3840x2160 Andy's House fills 16:9 (`scratch/ws62/p3_0.png`). Hidden and unpaced, 459 in-betweens were made and 456
+shown (`p3.log`); why the player saw none is not established (candidate: in-betweens dropped when the GPU falls
+behind, psxport `624a0f9c`; needs a paced run on the user's display). An unproven change of the framework's
+default window to 1280x720 was discarded (`scratch/ws62/psxport-ts2-window-defaults.diff`).
