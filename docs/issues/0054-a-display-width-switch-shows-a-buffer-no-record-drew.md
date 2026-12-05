@@ -6,7 +6,7 @@ symptom: Four presents without an in-between at each level start, two per displa
 tags: presentation,interpolation
 state_items: S011
 created: 2026-10-16
-updated: 2026-10-16
+updated: 2026-12-05
 ---
 
 ## Observed
@@ -23,3 +23,6 @@ the present is the device's VRAM, and the next present has no `from` to blend.
 ## Gap
 Whether the retail level start draws the newly displayed buffer before the switch is not established; if it does
 not, the stale field is faithful and these presents are cuts the counter cannot tell from a dropped in-between.
+
+## Transcripts (2026-12-05)
+The transcripts repeat the open question (whether retail shows the undrawn buffer too) and show no fix or user report. Stays open.

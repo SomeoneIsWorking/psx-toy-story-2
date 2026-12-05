@@ -58,3 +58,6 @@ decoder with byte-equal output on the whole `.raw` corpus (RE-08), which shorten
 ## Check
 `PSXPORT_DEBUG=presentseq` on a paced hidden run: the `cold front-end load returned after N display field(s)` line,
 and the fence 1 to fence 3 intervals.
+
+## Transcripts (2026-12-05)
+The transcripts confirm only the screen fix `d7708b2` landed; the decode hold (native DecompressRAW) has no work and no user report. Stays open.
