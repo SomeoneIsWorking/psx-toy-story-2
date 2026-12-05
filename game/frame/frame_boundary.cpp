@@ -44,15 +44,16 @@ constexpr uint32_t kCommitMemoryState = 0x80078CC4u;
 constexpr uint32_t kResetGraphics = 0x8003A774u;
 constexpr uint32_t kPlaybackSetup = 0x80079B58u;
 constexpr uint32_t kInteractiveSelection = 0x80041240u;
-constexpr uint32_t kCheckSave = 0x800415E4u;
-constexpr uint32_t kLoadSave = 0x8004171Cu;
+constexpr uint32_t kMemoryCardScreen = 0x800415E4u;
+constexpr uint32_t kMovieViewer = 0x8004171Cu;
 constexpr uint32_t kShutdownGraphics = 0x8003A838u;
 constexpr uint32_t kEndResidentDisplay = 0x8003AA74u;
 constexpr uint32_t kReleaseResident = 0x8007F010u;
 constexpr uint32_t kReleaseMemory = 0x8008214Cu;
 constexpr uint32_t kAdvanceSequence = 0x8007BCE4u;
 constexpr uint32_t kSetSequenceMode = 0x800412F0u;
-constexpr uint32_t kCommitSequenceState = 0x80041818u;
+// SAVE GAME? and the card screen while 0x800A141C is set (decomp notes/saving.md).
+constexpr uint32_t kSavePrompt = 0x80041818u;
 constexpr uint32_t kScreenStatus = 0x80073458u;
 
 struct MovieStep {
@@ -342,16 +343,16 @@ void CoreFrameBoundary::showMemoryDialog() {
   callMemoryDispatcher(9, 0x80, "memory dialog asset load");
 }
 
-// 0x800415E4 (MEMORY CARD) and 0x8004171C (LOAD/SAVE) load assets and then run their own display loop
+// 0x800415E4 (MEMORY CARD) and 0x8004171C (MOVIE VIEWER) load assets and then run their own display loop
 // on the 0x8003FA68 barrier, so each is a field-spanning call: one display field per step.
 void CoreFrameBoundary::beginMemorySelection() {
-  beginOverlayCall(kCheckSave, "memory-card selection");
+  beginOverlayCall(kMemoryCardScreen, "memory-card selection");
   state_.selectionCall_ = SelectionCall::memoryCardOverlay;
 }
 
-void CoreFrameBoundary::beginLoadSaveSelection() {
-  beginOverlayCall(kLoadSave, "load-save selection");
-  state_.selectionCall_ = SelectionCall::loadSaveOverlay;
+void CoreFrameBoundary::beginMovieViewer() {
+  beginOverlayCall(kMovieViewer, "movie viewer");
+  state_.selectionCall_ = SelectionCall::movieViewerOverlay;
 }
 
 bool CoreFrameBoundary::stepMemoryScreen() {
@@ -485,7 +486,7 @@ PostResidentTransition CoreFrameBoundary::finishSequenceScreen(uint32_t level) {
   if (level == 0xF) {
     core_.mem_w8(0x800C1639u, 1);
   }
-  callGuest(core_, kCommitSequenceState);
+  callGuest(core_, kSavePrompt);
   if (wasComplete == 0) {
     callGuest(core_, kQueueScreen, {selection + 1u, 0x1E, 1});
   }
@@ -508,7 +509,7 @@ std::optional<int> CoreFrameBoundary::pollLevelTransitionEvent() {
     return std::nullopt;
   }
   session(core_).yieldAtFieldBarrier = false;
-  callGuest(core_, kCommitSequenceState);
+  callGuest(core_, kSavePrompt);
   const uint16_t selection = core_.mem_r16(kPlaybackLevel);
   const uint32_t authoredLevel = core_.mem_r32(kLevelTable + static_cast<uint32_t>(selection) * 4);
   if (core_.mem_r32(0x800A1540u) != core_.mem_r8(0x800C1617u + authoredLevel) &&

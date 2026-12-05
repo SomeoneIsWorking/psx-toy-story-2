@@ -108,7 +108,7 @@ void stepOuterLoop(OuterLoopState &state, OuterLoopBoundary &boundary) {
       return;
     case 4:
       state.phase = OuterLoopPhase::memoryScreen;
-      boundary.beginLoadSaveSelection();
+      boundary.beginMovieViewer();
       return;
     case 8:
       boundary.restartFrontEnd();
