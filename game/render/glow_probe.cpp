@@ -77,7 +77,8 @@ void GlowProbe::run(Core &core) {
     const bool replay = replaying(core);
     if (replay) {
       // Nothing draws between the replay and the real run's read of the same strip.
-      const std::span<const std::uint16_t> vram = core.gpuDevice().vram();
+      const std::span<const std::uint16_t> vram = core.gpuDevice().vram().settled(
+          {static_cast<int>(kStripX), static_cast<int>(stripY), static_cast<int>(kStripPixels), 1});
       for (std::uint32_t i = 0; i < kStripPixels; ++i) {
         core.mem_w16(pixels + i * 2u, vram[static_cast<std::size_t>(stripY) * kVramWidth + kStripX + i]);
       }
