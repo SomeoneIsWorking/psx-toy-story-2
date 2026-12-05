@@ -1,11 +1,12 @@
 ---
 id: 25
 title: Toy Story 2 native FrameDriver does not yet exercise post-resident transitions
-status: investigating
+status: resolved
 symptom: The native frame driver owns main's finite pre-resident, resident and post-resident routes, but post-resident transitions are still unexercised on the real product
 tags: frame-loop,vsync,host-ownership,resident,overlay
 created: 2026-08-27
-updated: 2026-10-03
+updated: 2026-12-05
+---
 
 `replays/exit_level_v2.pad` (7 phase-keyed segments, nothing dropped) runs pause → `EXIT LEVEL`
 → `ARE YOU SURE?` → results → token screen → level card → back in Andy's House, playable. The transition
@@ -35,3 +36,9 @@ VSync calls.
 Exercise post-resident transitions on the real product. Static inspection is not product evidence: each
 phase must execute on the real disc without a guest VSync completing while preserving title/gameplay
 presentation.
+## Resolution (2026-12-05)
+Post-resident transitions are owned and exercised on the real disc. `game/frame/outer_loop.cpp` routes every
+`PostResidentTransition` (`routeAfterResident`: cold restart, front end, level transition, resident setup, finished)
+and runs the level transition as a field-spanning call (`3a0ddd2`); the dev warp (`24d3fd8`) takes a running level's
+end through that route. `replays/exit_level_v2.pad` runs EXIT LEVEL through results back into Andy's House, and the
+2026-11-17 warp survey of ten levels (S010) passes through the attract demo's end and each level transition.
