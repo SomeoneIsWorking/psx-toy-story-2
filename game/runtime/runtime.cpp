@@ -35,9 +35,7 @@ constexpr psx::gpu::GuestPacketPoolWindows kPacketPool{
     .stride = facts::kPacketPoolStride,
 };
 
-constexpr psx::game::HostIdentity kHostIdentity{
-    .cardDefaultPath = "scratch/saves/toystory2.mcr",
-};
+constexpr psx::game::HostIdentity kHostIdentity{.userDataName = "toystory2"};
 
 // Stock libcd from 0x80091108 to 0x80093C50. CdReadyCallback lives at 0x800A0808 and the guest's INT1
 // service delivers it with libcd's data-ready code; a synchronous CdRead is polled through CdReadSync.
