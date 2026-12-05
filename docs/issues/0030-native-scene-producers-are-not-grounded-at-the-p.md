@@ -1,12 +1,12 @@
 ---
 id: 30
 title: Native scene producers are not grounded at the pre-GTE title boundary
-status: superseded
+status: wontfix
 symptom: Guest widescreen crosses the 512-pixel VRAM parity and Native plus lerp have no authored producer state
 tags: native-renderer,widescreen,interpolation,render,re05,re07
 state_items: S009,S010,S011
 created: 2026-08-27
-updated: 2026-10-07
+updated: 2026-12-05
 ---
 
 The controlled `aspect=1` real-disc run completes 300 native-owned frames but presents vertical black

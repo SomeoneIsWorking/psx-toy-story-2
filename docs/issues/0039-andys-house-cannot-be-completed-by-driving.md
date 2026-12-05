@@ -1,6 +1,14 @@
-# Andy's House cannot be completed by driving: the route is abandoned in favour of what the game itself offers
+---
+id: 39
+title: Andy's House cannot be completed by driving
+status: dead-end
+symptom: d-pad driving of Level 1 never collected a token or reached the level exit
+tags: input,route,level
+created: 2026-10-08
+updated: 2026-12-05
+---
 
-**State**: closed — abandoned, not fixed
+# Andy's House cannot be completed by driving: the route is abandoned in favour of what the game itself offers
 
 **Found while**: playing Level 1 through a control-channel session and steering Buzz with the
 d-pad only.

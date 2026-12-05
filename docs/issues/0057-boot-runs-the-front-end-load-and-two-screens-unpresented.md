@@ -1,6 +1,17 @@
+---
+id: 57
+title: Boot runs the front-end load and two screens as one unpresented call
+status: open
+symptom: worst=501.63ms between fence 1 and fence 2, the first two presents after boot
+state_items: S007
+tags: front-end,pacing,boot
+created: 2026-10-28
+updated: 2026-12-05
+---
+
 # 0057 — Boot runs the front-end load and two screens as one unpresented call
 
-Status: screens fixed (2026-10-28); the decode hold stays open. Owners: `CoreFrameBoundary::stepColdFrontEnd`
+The screens are fixed (`d7708b2`, 2026-10-28); the decode hold stays open. Owners: `CoreFrameBoundary::stepColdFrontEnd`
 (`game/frame/frame_boundary.cpp`) and `MemoryScreen` (`game/front_end/memory_screen.*`).
 
 ## Observed

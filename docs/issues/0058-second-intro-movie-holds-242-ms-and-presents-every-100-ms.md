@@ -1,11 +1,11 @@
 ---
 id: 58
 title: Second intro movie holds 242 ms at its start and presents every 100 ms
-status: closed (retail behaviour)
+status: wontfix
 symptom: 40 s paced boot run, worst present interval at the second intro movie's start
 tags: fmv,pacing
 created: 2026-10-28
-updated: 2026-10-28
+updated: 2026-12-05
 ---
 
 ## Observed

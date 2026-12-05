@@ -1,12 +1,12 @@
 ---
 id: 55
 title: Intro-movie turns present three times
-status: fixed
+status: resolved
 symptom: 1,356 presents without an in-between and a third of the whole run's intervals during the intro movies
 tags: fmv,presentation
 state_items: S007,S011
 created: 2026-10-16
-updated: 2026-10-16
+updated: 2026-12-05
 ---
 
 ## Observed
@@ -24,7 +24,7 @@ presents device VRAM with no in-between, and the replay re-presents the movie im
 and presented device VRAM) while the movie owned the picture, then replayed the movie frame over it with
 `Fmv::replayLastFrame`.
 
-## Fix
+## Fix (`f508019`)
 While `Fmv::presenting()`, the boundary advances its delivered guest fields through `Timing::advanceDisplayFields`
 and rotates the fence with `FramePresenter::commitUnpresented`; the movie's own paced present is the field's only
 present (psxport issue 0160 paces it). `Fmv::replayLastFrame` is removed. Test:

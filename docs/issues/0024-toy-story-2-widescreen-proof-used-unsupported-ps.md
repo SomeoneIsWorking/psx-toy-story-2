@@ -1,12 +1,12 @@
 ---
 id: 24
 title: Toy Story 2 widescreen proof used unsupported PSXPORT_WIDE knob
-status: investigating
+status: resolved
 symptom: Capability run set PSXPORT_WIDE=1, startup reported it UNKNOWN and doing nothing, and no aspect setting was loaded, so the run remained 4:3 evidence
 tags: widescreen,settings,cvar,validation,evidence
 state_items: S010
 created: 2026-08-26
-updated: 2026-08-27
+updated: 2026-12-05
 ---
 
 The exact psxport `99a42aa3` capability run cannot prove widescreen. Its startup audit reported
@@ -46,3 +46,10 @@ wide framebuffer. A projection-only boundary cannot detect that collision. Do no
 crop, stretch, or post-GTE packet replay. True widescreen must come from title-native producers (or a
 fully measured relocation of every resident VRAM consumer) whose projection and output surface are
 not constrained by the guest's horizontal double-buffer layout.
+
+## Resolution (2026-12-05)
+Root cause: the run used `PSXPORT_WIDE`, which no code reads; the aspect comes from the settings file. Widescreen runs
+now select it through tracked settings (`config/aspect_16x9.ini`, `tools/headless_run.py --aspect 16x9`). The VRAM
+parity collision is gone with the record path (issue 30): the guest keeps its retail 512-wide draw, psxport's display
+plan adds the 86-column margins, and `ResidentWidescreenCull` (`d3539d3`) widens the visibility window and screen
+rectangle. S010 carries the evidence; the remaining margin gaps are issue 42.
