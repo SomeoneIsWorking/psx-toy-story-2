@@ -6,7 +6,7 @@ symptom: Black or dark wedges where floor or wall should continue at the far lef
 tags: widescreen,render
 state_items: S010
 created: 2026-10-07
-updated: 2026-11-17
+updated: 2026-12-05
 ---
 
 Seen from boot in every attract level at 16:9 (`scratch/readme-media/survey2.jpg`): the guest's `rgb(33,33,33)`
@@ -48,3 +48,6 @@ re-measured; the guest tests listed above still run.
 A `warp` survey of ten more levels at 16:9 (`scratch/fpv/survey_a.png`, `survey_b.png`) fills the margins on all but
 level index 14 (id `0xF`): black wedges at the floor in both margins, the right one from about column 534
 (`scratch/fpv/s14_big.png`). Which guest test drops them is not traced.
+
+## Transcripts (2026-12-05)
+The last transcript work is the 2026-11-17 level survey (level index 14 wedges, not traced); no user report on the margins and no fix since. Stays open.

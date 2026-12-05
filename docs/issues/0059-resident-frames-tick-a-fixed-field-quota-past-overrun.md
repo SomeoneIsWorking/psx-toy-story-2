@@ -5,7 +5,7 @@ status: open
 symptom: none observed; found reading the field barrier while reviewing psxport Timing::vsyncFields
 tags: pacing,frame
 created: 2026-10-28
-updated: 2026-10-28
+updated: 2026-12-05
 ---
 
 ## What the code does
@@ -28,3 +28,6 @@ Committing only the requested count does not shorten an overrunning frame: the p
 time, and Crash Bash showed the fixed count leaving the VBlank callbacks and SPU advances behind the guest clock with
 every later field off the grid (psx-crash-bash issue 0045). Retail publishes the fields that elapsed, clamped to 4.
 Whether the resident loop's overrunning frames leave the field grid here has not been measured.
+
+## Transcripts (2026-12-05)
+Marked resolved in `1d15acd` (owned resident loop), then reopened in `086b1a3` because a fixed count does not shorten an overrunning frame; the transcripts show no measurement or fix since and no user report. Stays open.
