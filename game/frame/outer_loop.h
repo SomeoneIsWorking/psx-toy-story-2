@@ -71,11 +71,11 @@ public:
   virtual SelectionProgress stepInteractiveSelection() = 0;
   virtual ResidentPreparationProgress prepareResident() = 0;
   virtual void showMemoryDialog() = 0;
-  // One display field of the overlay (0x800415E4 MEMORY CARD, 0x8004171C LOAD/SAVE), chosen by the
+  // One display field of the overlay (0x800415E4 MEMORY CARD, 0x8004171C MOVIE VIEWER), chosen by the
   // begin* call; true once the guest call has returned.
   virtual bool stepMemoryScreen() = 0;
   virtual void beginMemorySelection() = 0;
-  virtual void beginLoadSaveSelection() = 0;
+  virtual void beginMovieViewer() = 0;
   virtual void restartFrontEnd() = 0;
   virtual bool residentActive() const = 0;
   virtual void updateResident() = 0;

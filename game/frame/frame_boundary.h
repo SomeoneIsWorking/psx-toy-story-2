@@ -18,7 +18,7 @@ class Core;
 namespace ts2 {
 
 // Which guest call the one resumable field call is currently running.
-enum class SelectionCall { screenLoop, queuedScreen, memoryCardOverlay, loadSaveOverlay };
+enum class SelectionCall { screenLoop, queuedScreen, memoryCardOverlay, movieViewerOverlay };
 
 // State that outlives a step; the boundary is rebuilt every step and only references it.
 class FrameCallState {
@@ -73,7 +73,7 @@ public:
   void showMemoryDialog() override;
   bool stepMemoryScreen() override;
   void beginMemorySelection() override;
-  void beginLoadSaveSelection() override;
+  void beginMovieViewer() override;
   void restartFrontEnd() override;
   bool residentActive() const override;
   void updateResident() override;
