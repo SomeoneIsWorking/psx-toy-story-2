@@ -66,7 +66,7 @@ public:
   CoreFrameBoundary(Core &core, FrameCallState &state, DrawReplay &replay)
       : core_(core), state_(state), replay_(replay) {}
 
-  int displayFieldQuota() const override;
+  int displayFieldQuota() override;
   void beginLogicFrame(uint32_t frame) override;
   void sampleInput() override;
   void tickDisplayField() override;
@@ -116,6 +116,8 @@ private:
   FrameCallState &state_;
   DrawReplay &replay_;
   int fieldsDelivered_ = 0;
+  // The last turn stepped a movie (GuestMoviePlayer): its fields are this turn's and its frame was the present.
+  std::optional<int> movieFields_;
 };
 
 } // namespace ts2

@@ -92,7 +92,11 @@ FieldCall &FrameCallState::fieldCall() {
   return fieldCall_;
 }
 
-int CoreFrameBoundary::displayFieldQuota() const {
+int CoreFrameBoundary::displayFieldQuota() {
+  movieFields_ = core_.game->fmv.takeStepFields();
+  if (movieFields_) {
+    return *movieFields_;
+  }
   // The resident loop's barrier(2) at 0x8007AEAC; the selection screen 0x80041240 publishes 2 as well.
   const bool pacedAtTwoFields = state_.outerLoop_.phase == OuterLoopPhase::resident ||
                                 state_.outerLoop_.phase == OuterLoopPhase::interactiveSelection;
@@ -153,11 +157,16 @@ void CoreFrameBoundary::advanceAudio() {
 }
 
 void CoreFrameBoundary::present(int guestFields) {
-  if (core_.game->fmv.presenting()) {
-    // The movie paces and presents its own frames; the guest's fields still elapse.
-    core_.game->timing.advanceDisplayFields({guestFields, 1},
-                                            psx::frame::fieldRateMilliHz(core_.game->timing.displayFieldRate()));
-    core_.game->presentation.commitUnpresented();
+  if (movieFields_) {
+    // The movie paced and presented its own frames; the fields they were held for elapse.
+    core_.game->presentation.commitUnpresented(core_, guestFields);
+    // A movie ended since the last turn: it has stopped, or the next one has just begun.
+    if (!core_.game->fmv.presenting() || core_.game->fmv.framesPlayed() == 0) {
+      lucent::info("ts2-fmv",
+                   "movie fields delivered: VSync count {}, guest field {}",
+                   core_.game->timing.vblank,
+                   core_.game->timing.displayField());
+    }
     return;
   }
   // On the record path the presenter owns the in-between.
@@ -190,8 +199,8 @@ bool CoreFrameBoundary::stepColdFrontEnd() {
   return true;
 }
 
-// Intro: MEMORY status 2, 0, 1, then the queued screen. Each plays a movie inside one guest call, so a
-// step delivers one display field (a native player yields a hostSlice instead). A nonzero status ends it.
+// Intro: MEMORY status 2, 0, 1, then the queued screen. Each plays a movie inside one guest call; a movie step
+// yields a hostSlice and the next turn delivers the fields its frame held. A nonzero status ends it.
 bool CoreFrameBoundary::stepIntroMovies() {
   while (true) {
     if (!state_.fieldCall().pending()) {

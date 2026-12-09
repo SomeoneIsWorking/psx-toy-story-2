@@ -9,7 +9,8 @@ class ResidentFrameBoundary {
 public:
   virtual ~ResidentFrameBoundary() = default;
 
-  virtual int displayFieldQuota() const = 0;
+  // The fields this turn delivers; called once, first.
+  virtual int displayFieldQuota() = 0;
   virtual void beginLogicFrame(uint32_t frame) = 0;
   virtual void sampleInput() = 0;
   virtual void tickDisplayField() = 0;
