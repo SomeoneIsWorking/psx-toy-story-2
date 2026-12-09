@@ -65,6 +65,8 @@ Success requires every between-level save prompt found by RE and replaced, the a
 data a confirmed retail save writes, the icon on screen for each autosave, and "Continue" restoring that
 save's terminal state as the retail load would.
 
+Contributing state: S016.
+
 
 ## Constraints and non-goals
 

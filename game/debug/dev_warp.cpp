@@ -26,7 +26,29 @@ std::string DevWarp::arm(std::uint32_t level) {
   return lucent::format("ok: warp armed for level {}", level);
 }
 
+std::string DevWarp::armClear(std::optional<uint32_t> coins) {
+  clearArmed_ = true;
+  clearCoins_ = coins;
+  return "ok: level completion armed";
+}
+
 void DevWarp::applyArmed(uint32_t frame) {
+  if (clearArmed_) {
+    clearArmed_ = false;
+    if (!warpAllowed()) {
+      lucent::error("warp", "level completion dropped at f{}: no level is running", frame);
+      return;
+    }
+    if (clearCoins_) {
+      core_.mem_w32(kCoinCounter, *clearCoins_);
+    }
+    core_.mem_w16(facts::kLoopExitReason, kLevelComplete);
+    core_.mem_w16(facts::kExitCountdown, kExitFadeFields);
+    const std::array fadeToBlack{0u, 0u, 0u, kFadeSteps};
+    callGuestToReturn(core_, {kFadeTo, kMainLoopEntry, fadeToBlack, std::nullopt, "level completion fade"});
+    lucent::info("warp", "level completion requested at f{}", frame);
+    return;
+  }
   const std::optional<uint16_t> level = std::exchange(armed_, std::nullopt);
   if (!level) {
     return;

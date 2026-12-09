@@ -69,3 +69,11 @@ with no row runs on the framework alone.
 | hop | joins | owner |
 |---|---|---|
 | 1 | psxport F-SAVE.1 | `game/runtime/runtime.cpp:Runtime::hostIdentity` — card `PSXPORT_CARD`, else `card.mcr` under the `toystory2` user-data directory (bug reports too) |
+
+## F-AUTOSAVE
+
+| hop | joins | owner |
+|---|---|---|
+| 1 | `0x80041818` SavePrompt, both callers in `main` | `CoreFrameBoundary::offerSave` -> `ts2::save::Autosave::offer` (`game/save/autosave.cpp`) |
+| 2 | `0x800DEAE8` WriteSave through psxport F-SAVE | `CardAutosave::keptThrough` (host copies, card put back), `Autosave::installOverlayHooks` for the player's own saves |
+| 3 | front-end set-up `prepareFrontEnd`, title poll | `Autosave::continueNewest` / `restoredBackup`: `0x800A1420`, `0x800C1608`, `0x80078CC4` |

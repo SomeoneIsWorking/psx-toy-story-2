@@ -100,6 +100,7 @@ void Runtime::registerOverrides(Game &game) {
   FrameCut::install(game.core);
   DrawReplay::install(game.core);
   ResidentWidescreenCull::install(game.core);
+  game.cardAutosave.setHostOnly(true);
 }
 
 std::unique_ptr<psx::game::TitleSessionState> Runtime::createSession(Game &) {

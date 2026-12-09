@@ -84,6 +84,7 @@ public:
 private:
   void callFiniteInitialization(uint32_t address, std::string_view owner, uint32_t a0);
   void callMemoryDispatcher(uint32_t a0, uint32_t a1, std::string_view owner);
+  void offerSave();
   void beginOverlayCall(uint32_t address, const char *owner);
   void beginSelectionCall();
   uint32_t levelId(uint16_t selection) const;

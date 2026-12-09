@@ -223,12 +223,14 @@ void CoreFrameBoundary::prepareFrontEnd() {
   callFiniteInitialization(kCommitMemoryState, "front-end memory-state commit", kMemoryState);
   core_.mem_w32(kFrontEndEvent, 0);
   core_.mem_w32(kSelectionActive, 0);
+  session(core_).autosave.continueNewest(core_);
   callGuest(core_, kResetGraphics);
 }
 
 // The front-end poll (MEMORY 0x800D92C4) is the title screen's own loop and spans display fields.
 std::optional<int> CoreFrameBoundary::pollFrontEndEvent() {
   if (!state_.fieldCall().pending()) {
+    session(core_).autosave.restoredBackup(core_);
     const std::array arguments{2u, 0u};
     state_.fieldCall().begin(core_, {kMemoryDispatcher, 0x8007A9E8u, arguments, std::nullopt, "front-end poll"});
     session(core_).yieldAtFieldBarrier = true;
@@ -239,7 +241,17 @@ std::optional<int> CoreFrameBoundary::pollFrontEndEvent() {
   session(core_).yieldAtFieldBarrier = false;
   const auto event = static_cast<int>(core_.mem_r32(kFrontEndEvent));
   lucent::info("ts2-frame", "front-end poll returned event {}", event);
+  if (event == 1) {
+    session(core_).autosave.restoredBackup(core_);
+  }
   return event;
+}
+
+// The retail prompt, unless the autosave answers it.
+void CoreFrameBoundary::offerSave() {
+  if (!session(core_).autosave.offer(core_)) {
+    callGuest(core_, kSavePrompt);
+  }
 }
 
 void CoreFrameBoundary::acknowledgeResidentEntry() {
@@ -486,7 +498,7 @@ PostResidentTransition CoreFrameBoundary::finishSequenceScreen(uint32_t level) {
   if (level == 0xF) {
     core_.mem_w8(0x800C1639u, 1);
   }
-  callGuest(core_, kSavePrompt);
+  offerSave();
   if (wasComplete == 0) {
     callGuest(core_, kQueueScreen, {selection + 1u, 0x1E, 1});
   }
@@ -509,7 +521,7 @@ std::optional<int> CoreFrameBoundary::pollLevelTransitionEvent() {
     return std::nullopt;
   }
   session(core_).yieldAtFieldBarrier = false;
-  callGuest(core_, kSavePrompt);
+  offerSave();
   const uint16_t selection = core_.mem_r16(kPlaybackLevel);
   const uint32_t authoredLevel = core_.mem_r32(kLevelTable + static_cast<uint32_t>(selection) * 4);
   if (core_.mem_r32(0x800A1540u) != core_.mem_r8(0x800C1617u + authoredLevel) &&
