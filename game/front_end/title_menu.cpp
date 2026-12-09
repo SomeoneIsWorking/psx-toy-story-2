@@ -81,11 +81,10 @@ void TitleMenu::install(Core &core) {
   psx::cpu::installNativeOverride(core, kMenu, "title-menu", menuOverride);
 }
 
-// The rows stay inside the retail span (first row 0x78 to last row 0xB4, under the logo's tagline and above the hint),
-// so the Continue row takes the retail span's pitch shared by one more row.
+// With the Continue row the five rows share the span from the retail first row down to the hint evenly, so they stay
+// under the logo's tagline and clear of the hint.
 std::uint32_t TitleMenu::rowStep() const {
-  constexpr std::uint32_t intervals = kRetailRows.size() - 1;
-  return leadsWithContinue_ ? (kRowStep * intervals + intervals) / (intervals + 1) : kRowStep;
+  return leadsWithContinue_ ? (kHintY - kRetailFirstRowY) / (kRetailRows.size() + 1) : kRowStep;
 }
 
 std::uint32_t TitleMenu::firstRowY() const {
