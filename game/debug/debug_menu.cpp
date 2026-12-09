@@ -20,6 +20,22 @@ DevWarp *devWarp(Core &core) {
 } // namespace
 
 DebugMenu::DebugMenu() {
+  verb({
+      .name = "levelclear",
+      .summary = "Complete the running level as its end does",
+      .params = {psx::game::DebugParam::integer("coins", 1, 99).orAbsent()},
+      .run =
+          [](const psx::game::DebugCall &call) {
+            call.reply = devWarp(call.core)->armClear(
+                call.values.has(0) ? std::optional<std::uint32_t>(call.values.u32(0)) : std::nullopt);
+          },
+      .refusal =
+          [](Core &core) {
+            const DevWarp *warp = devWarp(core);
+            return warp != nullptr && warp->warpAllowed() ? std::string() : "a level completes only while it runs";
+          },
+      .inMenu = false,
+  });
   warp({
       .levels = {"level"},
       .places =

@@ -38,6 +38,9 @@ public:
     return inputPhase_.of(core);
   }
   const psx::game::HostIdentity *hostIdentity() const override;
+  bool autosaves() const override {
+    return true;
+  }
   const psx::game::TitleDebugMenu &debugMenu() const override {
     return debugMenu_;
   }

@@ -69,7 +69,7 @@ void observeFileLoad(Core *core) {
     }
   }
   psx::cpu::callOriginalToReturn(
-      *core, kFileLoader, psx::cpu::ExecutionBudget::currentTurn(*core), "[quote removed]");
+      *core, kFileLoader, psx::cpu::ExecutionBudget::currentTurn(*core), "Toy Story 2 file loader original");
   if (!module) {
     // A non-module load (the LEVEL00 placeholder is data) must not leave old code executable.
     lucent::info("ts2-overlay",
@@ -90,6 +90,7 @@ void observeFileLoad(Core *core) {
   }
   if (slot->module(*module).identityName == SharedSlotImage::kMemoryIdentityName) {
     session(*core).memoryScreen.install(*core);
+    session(*core).autosave.installOverlayHooks(*core);
   }
   const std::optional<psx::cpu::ImageIdentity> identity = slot->activeIdentity();
   if (!identity) {
