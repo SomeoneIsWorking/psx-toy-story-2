@@ -30,8 +30,8 @@ void routeAfterResident(OuterLoopState &state, OuterLoopBoundary &boundary, Post
   case PostResidentTransition::frontEndSetup:
     state.phase = OuterLoopPhase::frontEndSetup;
     return;
-  case PostResidentTransition::levelTransition:
-    state.phase = OuterLoopPhase::levelTransition;
+  case PostResidentTransition::levelScreens:
+    state.phase = OuterLoopPhase::levelScreens;
     return;
   case PostResidentTransition::residentSetup:
     state.phase = OuterLoopPhase::residentSetup;
@@ -149,19 +149,13 @@ void stepOuterLoop(OuterLoopState &state, OuterLoopBoundary &boundary) {
     }
     return;
 
-  case OuterLoopPhase::levelTransition: {
-    // Field-spanning call, not a finite one: a finite call supplies barriers without delivering a
-    // field, so the guest's screen loop would run free.
-    const std::optional<int> event = boundary.pollLevelTransitionEvent();
-    if (!event) {
-      return;
+  case OuterLoopPhase::levelScreens: {
+    // Field-spanning calls, not finite ones: a finite call supplies barriers without delivering a field, so the
+    // guest's screen loops would run free.
+    const std::optional<PostResidentTransition> next = boundary.stepLevelScreens();
+    if (next) {
+      routeAfterResident(state, boundary, *next);
     }
-    if (*event == 0) {
-      state.phase = OuterLoopPhase::finished;
-      boundary.shutdown();
-      return;
-    }
-    state.phase = OuterLoopPhase::residentSetup;
     return;
   }
 

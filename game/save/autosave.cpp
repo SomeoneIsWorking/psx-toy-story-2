@@ -3,6 +3,7 @@
 #include "core.h"
 #include "enhancement_gate.h"
 #include "execution/guest_execution.h"
+#include "front_end/title_menu.h"
 #include "game.h"
 #include "memcard.h"
 #include "native_dispatch.h"
@@ -25,6 +26,11 @@ constexpr std::uint32_t kAssetFlags = 0x800A138Cu; // gp+0x6b4
 constexpr std::uint32_t kMemorySet = 0x10;
 constexpr std::uint32_t kGraphicsInit = 0x80039D9Cu;
 constexpr std::uint32_t kLoadAssetSet = 0x8003D88Cu;
+constexpr std::uint32_t kPadShutdown = 0x8003EF78u; // the card screen turns the pad library off around its card work
+constexpr std::uint32_t kPadInit = 0x8003EEF0u;
+constexpr std::uint32_t kShowGraphic =
+    0x8003D084u; // the prompt's graphic: its rectangles are where the icon is read from
+constexpr std::uint32_t kScreenReset = 0x800D6614u;  // the MEMORY overlay's screen state, first thing its screens run
 constexpr std::uint32_t kCaptureState = 0x80078C84u; // game variables into the 0x50-byte state
 constexpr std::uint32_t kCommitState = 0x80078CC4u;  // the state into the game variables
 constexpr std::uint32_t kState = 0x800C1608u;
@@ -40,6 +46,12 @@ constexpr std::uint32_t kIconSetup = 0x800DE848u;
 constexpr std::uint32_t kEntryScan = 0x800DDD14u; // (port) lists the card's files, new entries marked 'E'
 constexpr std::uint32_t kWriteSave = 0x800DEAE8u;
 constexpr std::uint32_t kWriteCardFile = 0x800DE678u; // (name, port, data) -> 1 when the card holds the file
+// Card screen state 0x800DEF6C clears or points before it lists the card.
+constexpr std::uint32_t kCardBuffer = 0x800E39E8u;
+constexpr std::uint32_t kCardCursor = 0x800E39E4u;
+constexpr std::uint32_t kCardClearedWords[] = {0x800E5430u, 0x800E5438u, 0x800E5440u, 0x800E546Cu};
+constexpr std::uint32_t kCardSlotTable = 0x800E5464u; // eight words, cleared downwards
+constexpr std::uint32_t kCardSlots = 8;
 constexpr std::uint32_t kSelectedEntry = 0x800E5448u;
 constexpr std::uint32_t kLastOperation = 0x800E5434u;
 constexpr std::uint32_t kSaved = 4;
@@ -82,11 +94,8 @@ void writeCardFile(Core *core) {
   psx::cpu::callOriginalResumingToReturn(c, "autosave::writeCardFile original", kWriteCardFile, link);
   const bool ok = (c.r[2] & 0xFFu) != 0;
   lucent::debug("ts2-autosave", "card file {} written: {}", name, ok);
-  Autosave &state = session(c).autosave;
-  if (ok && enabled() && !state.writing) {
-    if (c.game->cardAutosave.kept(name.c_str(), 0x2000 - 0x80, false)) {
-      state.noteSaved(c);
-    }
+  if (ok && enabled() && !session(c).autosave.writing) {
+    c.game->cardAutosave.kept(name.c_str(), 0x2000 - 0x80, false);
   }
   c.r[31] = link;
 }
@@ -99,6 +108,9 @@ psx::config::Var<bool> &autosaveCvar() {
 
 void Autosave::installOverlayHooks(Core &core) {
   psx::cpu::installNativeOverride(core, kWriteCardFile, "autosave::writeCardFile", writeCardFile);
+  if (enabled()) {
+    session(core).titleMenu.install(core);
+  }
 }
 
 bool Autosave::offer(Core &core) {
@@ -110,9 +122,8 @@ bool Autosave::offer(Core &core) {
   }
   Memcard &card = core.game->memcard;
   card.init();
-  const std::uint32_t workBase = core.mem_r32(kWorkAreaBase);
-  if (!card.present() || workBase == 0) {
-    lucent::warn("ts2-autosave", "no memory card or card work area: the level is not saved");
+  if (!card.present()) {
+    lucent::warn("ts2-autosave", "no memory card: the level is not saved");
     core.mem_w32(kSaveOffered, 0);
     return true;
   }
@@ -122,6 +133,16 @@ bool Autosave::offer(Core &core) {
   core.mem_w32(kAssetFlags, 0xF8);
   call(core, kGraphicsInit);
   call(core, kLoadAssetSet, core.mem_r32(kLevelId));
+  call(core, kScreenReset);
+  call(core, kShowGraphic);
+  // The asset set moves the arena the card screen's work area sits at the end of.
+  const std::uint32_t workBase = core.mem_r32(kWorkAreaBase);
+  if (workBase == 0) {
+    lucent::warn("ts2-autosave", "no card work area: the level is not saved");
+    core.mem_w32(kLevelId, savedLevel);
+    core.mem_w32(kSaveOffered, 0);
+    return true;
+  }
   core.mem_w32(kSaveOffered, 1);
   call(core, kCaptureState, kState);
 
@@ -132,17 +153,25 @@ bool Autosave::offer(Core &core) {
     core.mem_w32(area + 4 * i, 0);
   }
   core.mem_w32(kLastOperation, 0);
+  for (const std::uint32_t word : kCardClearedWords) {
+    core.mem_w32(word, 0);
+  }
+  core.mem_w32(kCardCursor, 0xFFFFFFFFu);
+  core.mem_w32(kCardBuffer, workBase);
+  for (std::uint32_t i = 0; i < kCardSlots; ++i) {
+    core.mem_w32(kCardSlotTable - 4 * i, 0);
+  }
+  call(core, kPadShutdown);
   call(core, kIconSetup);
   call(core, kEntryScan, 0);
   std::uint32_t entry = 0;
   while (entry < kEntries && core.mem_r8(area + kEntryMarkers + 0x200 * entry) != kNewEntry) {
     ++entry;
   }
-  bool kept = false;
   if (entry < kEntries) {
     core.mem_w32(kSelectedEntry, entry);
     writing = true;
-    kept = core.game->cardAutosave.keptThrough([&] {
+    core.game->cardAutosave.keptThrough([&] {
       call(core, kWriteSave);
       return core.mem_r32(kLastOperation) == kSaved;
     });
@@ -150,26 +179,18 @@ bool Autosave::offer(Core &core) {
   } else {
     lucent::warn("ts2-autosave", "the card lists no new entry: the level is not saved");
   }
-  if (kept) {
-    noteSaved(core);
-  }
+  call(core, kPadInit);
   call(core, kCommitState, kState);
   core.mem_w32(kSaveOffered, 0);
   core.mem_w32(kLevelId, savedLevel);
   return true;
 }
 
-void Autosave::noteSaved(Core &core) {
-  seen_ = core.game->cardAutosave.newestBytes().value_or(std::vector<std::uint8_t>{});
-}
-
-bool Autosave::continueNewest(Core &core) {
-  if (!enabled()) {
-    return false;
-  }
-  const std::optional<std::vector<std::uint8_t>> newest = core.game->cardAutosave.newestBytes();
+// The newest copy's state, or nothing when it is absent or fails the retail load's word sum.
+std::optional<std::vector<std::uint8_t>> validNewest(Core &core) {
+  std::optional<std::vector<std::uint8_t>> newest = core.game->cardAutosave.newestBytes();
   if (!newest || newest->size() < kStateOffset + kStateBytes) {
-    return false;
+    return std::nullopt;
   }
   const std::uint8_t *file = newest->data();
   const std::uint32_t stored = file[kChecksumOffset] | (file[kChecksumOffset + 1] << 8) |
@@ -177,26 +198,31 @@ bool Autosave::continueNewest(Core &core) {
                                (static_cast<std::uint32_t>(file[kChecksumOffset + 3]) << 24);
   if (stored != wordSum(file + kStateOffset)) {
     lucent::warn("ts2-autosave", "the newest copy fails the retail load's word sum: not continued");
+    return std::nullopt;
+  }
+  return newest;
+}
+
+bool Autosave::hasContinue(Core &core) {
+  return enabled() && core.mem_r32(kSelectionActive) == 0 && validNewest(core).has_value();
+}
+
+bool Autosave::continueNewest(Core &core) {
+  const std::optional<std::vector<std::uint8_t>> newest = enabled() ? validNewest(core) : std::nullopt;
+  if (!newest) {
     return false;
   }
+  const std::uint8_t *file = newest->data();
   for (std::uint32_t i = 0; i < kStateBytes; ++i) {
     core.mem_w8(kState + i, file[kStateOffset + i]);
   }
   call(core, kCommitState, kState);
   core.mem_w32(kSelectionActive, 1);
-  seen_ = *newest;
-  lucent::info("ts2-autosave", "the newest copy is the game state: level cursor {}, lives {}", core.mem_r16(kState + 1), core.mem_r16(kState));
+  lucent::info("ts2-autosave",
+               "the newest copy is the game state: level cursor {}, lives {}",
+               core.mem_r16(kState + 1),
+               core.mem_r16(kState));
   return true;
-}
-
-void Autosave::restoredBackup(Core &core) {
-  if (!enabled()) {
-    return;
-  }
-  const std::optional<std::vector<std::uint8_t>> newest = core.game->cardAutosave.newestBytes();
-  if (newest && *newest != seen_) {
-    continueNewest(core);
-  }
 }
 
 } // namespace ts2::save
