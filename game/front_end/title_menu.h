@@ -24,6 +24,7 @@ private:
   std::optional<std::uint32_t> field(Core &core);
   void drawRows(Core &core, std::uint32_t pulse);
   void yieldField(Core &core);
+  std::uint32_t rowStep() const;
   std::uint32_t firstRowY() const;
   std::uint32_t lastRowY() const;
 

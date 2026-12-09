@@ -81,12 +81,19 @@ void TitleMenu::install(Core &core) {
   psx::cpu::installNativeOverride(core, kMenu, "title-menu", menuOverride);
 }
 
+// The rows stay inside the retail span (first row 0x78 to last row 0xB4, under the logo's tagline and above the hint),
+// so the Continue row takes the retail span's pitch shared by one more row.
+std::uint32_t TitleMenu::rowStep() const {
+  constexpr std::uint32_t intervals = kRetailRows.size() - 1;
+  return leadsWithContinue_ ? (kRowStep * intervals + intervals) / (intervals + 1) : kRowStep;
+}
+
 std::uint32_t TitleMenu::firstRowY() const {
-  return leadsWithContinue_ ? kRetailFirstRowY - kRowStep : kRetailFirstRowY;
+  return kRetailFirstRowY;
 }
 
 std::uint32_t TitleMenu::lastRowY() const {
-  return kRetailFirstRowY + kRowStep * (kRetailRows.size() - 1);
+  return kRetailFirstRowY + rowStep() * (kRetailRows.size() - (leadsWithContinue_ ? 0 : 1));
 }
 
 void TitleMenu::enter(Core &core) {
@@ -154,12 +161,12 @@ std::optional<std::uint32_t> TitleMenu::field(Core &core) {
     }
     if (!confirmed && (pad & kDown) != 0 && (previous & kDown) == 0 &&
         targetY_ < static_cast<std::int32_t>(lastRowY())) {
-      targetY_ += kRowStep;
+      targetY_ += rowStep();
       ++row_;
       sound(1);
     }
     if (!confirmed && (pad & kUp) != 0 && (previous & kUp) == 0 && targetY_ > static_cast<std::int32_t>(firstRowY())) {
-      targetY_ -= kRowStep;
+      targetY_ -= rowStep();
       --row_;
       sound(1);
     }
@@ -215,13 +222,13 @@ void TitleMenu::drawRows(Core &core, std::uint32_t pulse) {
   std::uint32_t y = firstRowY();
   if (leadsWithContinue_) {
     call(core, kDrawText, {y, kContinueLabel, 0x80});
-    y += kRowStep;
+    y += rowStep();
   }
   for (const Row &row : kRetailRows) {
     const bool first = &row == &kRetailRows.front();
     const std::uint32_t label = first && core.mem_r32(kStartingGameFlag) != 0 ? kContinueLabel : row.label;
     call(core, kDrawText, {y, label, 0x80});
-    y += kRowStep;
+    y += rowStep();
   }
   call(core, kDrawText, {kHintY, kHintLabel, 0x80});
 }
