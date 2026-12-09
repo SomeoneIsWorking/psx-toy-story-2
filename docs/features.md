@@ -74,6 +74,7 @@ with no row runs on the framework alone.
 
 | hop | joins | owner |
 |---|---|---|
-| 1 | `0x80041818` SavePrompt, both callers in `main` | `CoreFrameBoundary::offerSave` -> `ts2::save::Autosave::offer` (`game/save/autosave.cpp`) |
+| 1 | `0x80041818` SavePrompt, both callers in `main` | `CoreFrameBoundary::stepLevelScreens` (prompt stage) -> `ts2::save::Autosave::offer` (`game/save/autosave.cpp`) |
 | 2 | `0x800DEAE8` WriteSave through psxport F-SAVE | `CardAutosave::keptThrough` (host copies, card put back), `Autosave::installOverlayHooks` for the player's own saves |
-| 3 | front-end set-up `prepareFrontEnd`, title poll | `Autosave::continueNewest` / `restoredBackup`: `0x800A1420`, `0x800C1608`, `0x80078CC4` |
+| 3 | title menu `0x800D7D78` CONTINUE GAME row | `TitleMenu` (`game/front_end/title_menu.*`) -> `Autosave::hasContinue` / `continueNewest`: `0x800C1608`, `0x80078CC4`, `0x800A1420` |
+| 4 | level end screens (`0x800412F0`, results `0x8007BC74(4,0x40)`, unlock screens) before the prompt | `CoreFrameBoundary::stepLevelScreens`, `LevelEndScreen` |

@@ -223,14 +223,12 @@ void CoreFrameBoundary::prepareFrontEnd() {
   callFiniteInitialization(kCommitMemoryState, "front-end memory-state commit", kMemoryState);
   core_.mem_w32(kFrontEndEvent, 0);
   core_.mem_w32(kSelectionActive, 0);
-  session(core_).autosave.continueNewest(core_);
   callGuest(core_, kResetGraphics);
 }
 
 // The front-end poll (MEMORY 0x800D92C4) is the title screen's own loop and spans display fields.
 std::optional<int> CoreFrameBoundary::pollFrontEndEvent() {
   if (!state_.fieldCall().pending()) {
-    session(core_).autosave.restoredBackup(core_);
     const std::array arguments{2u, 0u};
     state_.fieldCall().begin(core_, {kMemoryDispatcher, 0x8007A9E8u, arguments, std::nullopt, "front-end poll"});
     session(core_).yieldAtFieldBarrier = true;
@@ -241,17 +239,7 @@ std::optional<int> CoreFrameBoundary::pollFrontEndEvent() {
   session(core_).yieldAtFieldBarrier = false;
   const auto event = static_cast<int>(core_.mem_r32(kFrontEndEvent));
   lucent::info("ts2-frame", "front-end poll returned event {}", event);
-  if (event == 1) {
-    session(core_).autosave.restoredBackup(core_);
-  }
   return event;
-}
-
-// The retail prompt, unless the autosave answers it.
-void CoreFrameBoundary::offerSave() {
-  if (!session(core_).autosave.offer(core_)) {
-    callGuest(core_, kSavePrompt);
-  }
 }
 
 void CoreFrameBoundary::acknowledgeResidentEntry() {
@@ -480,55 +468,98 @@ PostResidentTransition CoreFrameBoundary::finishSequenceMemory() {
   return bootCountdownFinished() ? PostResidentTransition::finished : PostResidentTransition::coldRestart;
 }
 
-// Exit reason 1 is the sequence level's end-of-level route; `level % 3 == 0` is the inter-level screen
-// route, every other level goes through `pollLevelTransitionEvent`.
+// Exit reason 1 is the sequence level's end-of-level route; `level % 3 == 0` is the end screen, every other level
+// the transition screen. Both are run by stepLevelScreens.
 PostResidentTransition CoreFrameBoundary::beginSequenceLevel(uint32_t level) {
-  if (level % 3 == 0) {
-    return finishSequenceScreen(level);
-  }
-  return PostResidentTransition::levelTransition;
+  state_.levelId_ = level;
+  state_.levelSelection_ = core_.mem_r16(kPlaybackLevel);
+  state_.levelStage_ = level % 3 == 0 ? LevelStage::sequenceMode : LevelStage::transition;
+  return PostResidentTransition::levelScreens;
 }
 
-PostResidentTransition CoreFrameBoundary::finishSequenceScreen(uint32_t level) {
-  const uint16_t selection = core_.mem_r16(kPlaybackLevel);
-  callGuest(core_, kSetSequenceMode, {4});
-  const uint32_t completionFlag = 0x800C1628u + selection;
-  const uint8_t wasComplete = core_.mem_r8(completionFlag);
-  core_.mem_w8(completionFlag, 1);
-  if (level == 0xF) {
-    core_.mem_w8(0x800C1639u, 1);
-  }
-  offerSave();
-  if (wasComplete == 0) {
-    callGuest(core_, kQueueScreen, {selection + 1u, 0x1E, 1});
-  }
-  if (level == 0xF) {
-    callGuest(core_, kQueueScreen, {0x12, 0x1F, 1});
-    callMemoryDispatcher(0xB, 0xC0, "finale asset load");
-    return PostResidentTransition::coldRestart;
-  }
-  return PostResidentTransition::residentSetup;
+void CoreFrameBoundary::beginScreenCall(uint32_t address,
+                                        const std::array<uint32_t, 4> &arguments,
+                                        std::string_view owner) {
+  state_.fieldCall().begin(core_, {address, 0x8007A9E8u, arguments, std::nullopt, owner});
+  session(core_).yieldAtFieldBarrier = true;
 }
 
-// 0x8007BC74(4, 0x40) loads the next asset set and draws the transition screen, so it spans display fields.
-std::optional<int> CoreFrameBoundary::pollLevelTransitionEvent() {
-  if (!state_.fieldCall().pending()) {
-    const std::array arguments{4u, 0x40u};
-    state_.fieldCall().begin(core_, {kMemoryDispatcher, 0x8007A9E8u, arguments, std::nullopt, "level transition"});
-    session(core_).yieldAtFieldBarrier = true;
+// Each screen is a guest loop on the 0x8003FA68 barrier, so each is a field-spanning call: one display field per
+// step. The stage moves on when a call begins, so a returned call resumes at the next one.
+std::optional<PostResidentTransition> CoreFrameBoundary::stepLevelScreens() {
+  const uint32_t level = state_.levelId_;
+  const uint16_t selection = state_.levelSelection_;
+  while (true) {
+    if (state_.fieldCall().pending()) {
+      if (state_.fieldCall().advance(core_) != FieldCall::Step::returned) {
+        return std::nullopt;
+      }
+      session(core_).yieldAtFieldBarrier = false;
+    }
+    switch (state_.levelStage_) {
+    case LevelStage::sequenceMode:
+      state_.levelStage_ = LevelStage::completion;
+      beginScreenCall(kSetSequenceMode, {4}, "sequence mode");
+      break;
+    case LevelStage::completion: {
+      const uint32_t completionFlag = 0x800C1628u + selection;
+      state_.levelWasComplete_ = core_.mem_r8(completionFlag) != 0;
+      core_.mem_w8(completionFlag, 1);
+      if (level == 0xF) {
+        core_.mem_w8(0x800C1639u, 1);
+      }
+      state_.levelStageAfterPrompt_ = LevelStage::unlock;
+      state_.levelStage_ = LevelStage::prompt;
+      break;
+    }
+    case LevelStage::transition:
+      state_.levelStageAfterPrompt_ = LevelStage::status;
+      state_.levelStage_ = LevelStage::prompt;
+      beginScreenCall(kMemoryDispatcher, {4, 0x40}, "level transition");
+      break;
+    case LevelStage::prompt:
+      // The retail prompt, unless the autosave answers it.
+      state_.levelStage_ = state_.levelStageAfterPrompt_;
+      if (!session(core_).autosave.offer(core_)) {
+        beginScreenCall(kSavePrompt, {}, "save prompt");
+      }
+      break;
+    case LevelStage::unlock:
+      state_.levelStage_ = LevelStage::finale;
+      if (!state_.levelWasComplete_) {
+        beginScreenCall(kQueueScreen, {selection + 1u, 0x1E, 1}, "unlock screen");
+      }
+      break;
+    case LevelStage::finale:
+      state_.levelStage_ = LevelStage::done;
+      if (level == 0xF) {
+        beginScreenCall(kQueueScreen, {0x12, 0x1F, 1}, "finale screen");
+      }
+      break;
+    case LevelStage::status: {
+      const uint32_t authoredLevel = core_.mem_r32(kLevelTable + static_cast<uint32_t>(selection) * 4);
+      state_.levelStage_ = LevelStage::done;
+      if (core_.mem_r32(0x800A1540u) != core_.mem_r8(0x800C1617u + authoredLevel) &&
+          ((callGuest(core_, kScreenStatus) >> 16) & 0xFF) == 0x32) {
+        state_.levelStage_ = LevelStage::statusScreen;
+      }
+      break;
+    }
+    case LevelStage::statusScreen:
+      state_.levelStage_ = LevelStage::done;
+      beginScreenCall(kQueueScreen, {0x11, 0x10, 0}, "status screen");
+      break;
+    case LevelStage::done:
+      if (level % 3 == 0) {
+        if (level == 0xF) {
+          callMemoryDispatcher(0xB, 0xC0, "finale asset load");
+          return PostResidentTransition::coldRestart;
+        }
+        return PostResidentTransition::residentSetup;
+      }
+      return bootCountdownFinished() ? PostResidentTransition::finished : PostResidentTransition::residentSetup;
+    }
   }
-  if (state_.fieldCall().advance(core_) != FieldCall::Step::returned) {
-    return std::nullopt;
-  }
-  session(core_).yieldAtFieldBarrier = false;
-  offerSave();
-  const uint16_t selection = core_.mem_r16(kPlaybackLevel);
-  const uint32_t authoredLevel = core_.mem_r32(kLevelTable + static_cast<uint32_t>(selection) * 4);
-  if (core_.mem_r32(0x800A1540u) != core_.mem_r8(0x800C1617u + authoredLevel) &&
-      ((callGuest(core_, kScreenStatus) >> 16) & 0xFF) == 0x32) {
-    callGuest(core_, kQueueScreen, {0x11, 0x10, 0});
-  }
-  return bootCountdownFinished() ? 0 : 1;
 }
 
 void CoreFrameBoundary::callFiniteInitialization(uint32_t address, std::string_view owner, uint32_t a0) {

@@ -9,6 +9,7 @@
 #include "frame/resident_frame.h"
 #include "frame/resident_preparation.h"
 
+#include <array>
 #include <cstddef>
 #include <optional>
 #include <string_view>
@@ -19,6 +20,20 @@ namespace ts2 {
 
 // Which guest call the one resumable field call is currently running.
 enum class SelectionCall { screenLoop, queuedScreen, memoryCardOverlay, movieViewerOverlay };
+
+// Where the screens a finished level shows have got to. The end-screen route (`level % 3 == 0`) runs sequenceMode,
+// completion, prompt, unlock, finale; the transition route runs transition, prompt, status.
+enum class LevelStage : std::uint8_t {
+  sequenceMode,
+  completion,
+  prompt,
+  unlock,
+  finale,
+  transition,
+  status,
+  statusScreen,
+  done,
+};
 
 // State that outlives a step; the boundary is rebuilt every step and only references it.
 class FrameCallState {
@@ -39,6 +54,11 @@ private:
   std::size_t introMovieStep_ = 0;
   SelectionCall selectionCall_ = SelectionCall::screenLoop;
   uint32_t queuedScreen_ = 0;
+  LevelStage levelStage_ = LevelStage::done;
+  LevelStage levelStageAfterPrompt_ = LevelStage::done;
+  uint32_t levelId_ = 0;
+  uint16_t levelSelection_ = 0;
+  bool levelWasComplete_ = false;
 };
 
 class CoreFrameBoundary final : public ResidentFrameBoundary, public OuterLoopBoundary {
@@ -78,20 +98,19 @@ public:
   bool residentActive() const override;
   void updateResident() override;
   PostResidentTransition finishResident() override;
-  std::optional<int> pollLevelTransitionEvent() override;
+  std::optional<PostResidentTransition> stepLevelScreens() override;
   void shutdown() override;
 
 private:
   void callFiniteInitialization(uint32_t address, std::string_view owner, uint32_t a0);
   void callMemoryDispatcher(uint32_t a0, uint32_t a1, std::string_view owner);
-  void offerSave();
+  void beginScreenCall(uint32_t address, const std::array<uint32_t, 4> &arguments, std::string_view owner);
   void beginOverlayCall(uint32_t address, const char *owner);
   void beginSelectionCall();
   uint32_t levelId(uint16_t selection) const;
   bool bootCountdownFinished() const;
   PostResidentTransition finishSequenceMemory();
   PostResidentTransition beginSequenceLevel(uint32_t level);
-  PostResidentTransition finishSequenceScreen(uint32_t level);
 
   Core &core_;
   FrameCallState &state_;

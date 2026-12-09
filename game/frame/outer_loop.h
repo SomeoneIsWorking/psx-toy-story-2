@@ -16,7 +16,7 @@ enum class OuterLoopPhase {
   interactiveSelection,
   residentSetup,
   resident,
-  levelTransition,
+  levelScreens,
   finished,
 };
 
@@ -24,7 +24,7 @@ enum class PostResidentTransition {
   coldRestart,
   frontEndSetup,
   residentSetup,
-  levelTransition,
+  levelScreens,
   finished,
 };
 
@@ -80,8 +80,9 @@ public:
   virtual bool residentActive() const = 0;
   virtual void updateResident() = 0;
   virtual PostResidentTransition finishResident() = 0;
-  // One display field of the post-level transition: nullopt while running, the event once it returns.
-  virtual std::optional<int> pollLevelTransitionEvent() = 0;
+  // One display field of the screens a finished level shows (transition or end screen, save prompt, unlock
+  // screens): nullopt while running, the route once the last one has returned.
+  virtual std::optional<PostResidentTransition> stepLevelScreens() = 0;
   virtual void shutdown() = 0;
 };
 

@@ -89,6 +89,7 @@ void Runtime::registerOverrides(Game &game) {
   libcd_.bind(game);
   Session &title = session(game.core);
   title.graphicsSync.install(game.core);
+  title.levelEndScreen.install(game.core);
   title.overlays.installLoadObserver(game.core);
   cd::FileTransfer::install(game.core);
   title.soundBank.install(game.core);

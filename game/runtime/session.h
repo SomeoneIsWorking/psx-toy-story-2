@@ -6,7 +6,9 @@
 #include "boot/level_start_presentation.h"
 #include "fmv/movie_player.h"
 #include "frame/frame_cut.h"
+#include "front_end/level_end_screen.h"
 #include "front_end/memory_screen.h"
+#include "front_end/title_menu.h"
 #include "game_runtime.h"
 #include "input/pad_owner.h"
 #include "overlay/overlay_images.h"
@@ -28,7 +30,9 @@ public:
   audio::SoundBankProcessor soundBank;
   PadOwner pad;
   fmv::GuestMoviePlayer moviePlayer;
+  LevelEndScreen levelEndScreen;
   MemoryScreen memoryScreen;
+  TitleMenu titleMenu;
   FrameCut frameCut;
   ActorIncarnations actorIncarnations;
   TitleState titleState;
