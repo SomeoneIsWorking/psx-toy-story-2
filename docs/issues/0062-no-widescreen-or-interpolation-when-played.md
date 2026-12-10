@@ -11,7 +11,7 @@ updated: 2026-12-05
 
 # No widescreen or interpolation when the user played it
 
-User, 2026-12-05, Fedora session (device of the play not stated): "[quote removed]".
+User, 2026-12-05, Fedora session (device of the play not stated): CTR, C-12 and Toy Story 2 showed no widening or interpolation when last played.
 
 `docs/project-state.md` rows S010 and S011 claim partial widescreen and interpolation. The user's play outranks those
 measurements: find why the player's build (the launcher's `build/player`, the installed shortcut, the player's own
