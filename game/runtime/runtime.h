@@ -25,6 +25,10 @@ public:
   std::unique_ptr<psx::game::TitleSessionState> createSession(Game &game) override;
   std::unique_ptr<psx::game::FrameDriver> createFrameDriver(Game &game) override;
   void deliverPad(Core &core, const psx::input::PadDelivery &delivery) override;
+  // The pad decode (0x8003AC58, PadOwner) reads the DualShock packet's sticks.
+  bool analogPad() const override {
+    return true;
+  }
   std::optional<psx::gpu::PacketPoolExtent> packetPool(Core &core) const override;
   bool interpolates() const override {
     return true;
