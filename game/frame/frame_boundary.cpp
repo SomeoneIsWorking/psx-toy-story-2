@@ -8,6 +8,7 @@
 #include "game_runtime.h"
 #include "runtime/session.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cstdlib>
@@ -19,6 +20,7 @@ namespace {
 
 constexpr uint32_t kFieldAccumulator = 0x800A14D4u; // gp+0x7FC, incremented by guest VBlank
 constexpr uint32_t kElapsedFields = 0x800A1174u;    // barrier result consumed by update logic
+constexpr uint32_t kMaxPublishedFields = 4;         // 0x8003FA68 clamps the count it publishes
 constexpr uint32_t kDeferredDisplayRequest = 0x800A10F8u;
 constexpr uint32_t kAlternateUpdateMode = 0x800A10F4u;
 constexpr uint32_t kDeferredFieldService = 0x80021028u;
@@ -97,10 +99,11 @@ int CoreFrameBoundary::displayFieldQuota() {
   if (movieFields_) {
     return *movieFields_;
   }
-  // The resident loop's barrier(2) at 0x8007AEAC; the selection screen 0x80041240 publishes 2 as well.
+  // The resident loop's barrier(2) at 0x8007AEAC; the selection screen 0x80041240 publishes 2 as well. The barrier
+  // waits for its count from the last release, so an update that overran it ends on the field the guest clock reached.
   const bool pacedAtTwoFields = state_.outerLoop_.phase == OuterLoopPhase::resident ||
                                 state_.outerLoop_.phase == OuterLoopPhase::interactiveSelection;
-  return pacedAtTwoFields ? 2 : 1;
+  return pacedAtTwoFields ? static_cast<int>(core_.game->timing.vsyncFields(2)) : 1;
 }
 
 void CoreFrameBoundary::beginLogicFrame(uint32_t frame) {
@@ -131,7 +134,7 @@ void CoreFrameBoundary::serviceDeferredDisplay() {
     return;
   }
   // What 0x8003FA68 does at its barrier: publish elapsed fields, clear the accumulator, request 0x80021028.
-  core_.mem_w32(kElapsedFields, static_cast<uint32_t>(fieldsDelivered_));
+  core_.mem_w32(kElapsedFields, std::min(static_cast<uint32_t>(fieldsDelivered_), kMaxPublishedFields));
   core_.mem_w32(kFieldAccumulator, 0);
   core_.mem_w32(kDeferredDisplayRequest, 1);
   callGuest(core_, kDeferredFieldService);
