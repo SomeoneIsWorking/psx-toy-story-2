@@ -26,15 +26,15 @@ const psx::game::TitleIntSetting kSetting{.id = "right_stick_camera",
                                           .labels = kOffOn};
 
 constexpr std::uint32_t kTargetUpdate = 0x80067440u;
-constexpr std::uint32_t kOrbitYaw = 0x800BA070u;         // follow camera 0x800BA048 + 0x28
-constexpr std::uint32_t kCameraMode = 0x800C160Cu;       // byte; bit 0x40 Active, clear Passive
+constexpr std::uint32_t kOrbitYaw = 0x800BA070u;   // follow camera 0x800BA048 + 0x28
+constexpr std::uint32_t kCameraMode = 0x800C160Cu; // byte; bit 0x40 Active, clear Passive
 constexpr std::uint8_t kCameraModeActive = 0x40u;
-constexpr std::uint32_t kGameButtons = 0x800A15BCu;      // active high
+constexpr std::uint32_t kGameButtons = 0x800A15BCu; // active high
 constexpr std::uint16_t kButtonsL2R2 = 0x0300u;
 constexpr std::uint32_t kFieldsPerFrame = 0x800A1174u;
-constexpr std::uint32_t kIdleFields = 0x800A132Cu;       // gp+0x654: past 0xEF Passive recentres
-constexpr std::int32_t kIdleAfterTurn = 0x42;            // what an L2/R2 turn stores
-constexpr std::uint32_t kTurnBlocks = 0x800A13D0u;       // gp+0x6F8: bits 9 block L2, bits 10 block R2 while moving
+constexpr std::uint32_t kIdleFields = 0x800A132Cu; // gp+0x654: past 0xEF Passive recentres
+constexpr std::int32_t kIdleAfterTurn = 0x42;      // what an L2/R2 turn stores
+constexpr std::uint32_t kTurnBlocks = 0x800A13D0u; // gp+0x6F8: bits 9 block L2, bits 10 block R2 while moving
 constexpr std::uint32_t kDemoPlayback = 0x800A120Cu;
 // The L2/R2 turn per field, in 4096ths of a turn.
 constexpr std::int32_t kTurnPerField = 16;
@@ -45,9 +45,11 @@ constexpr std::int32_t kStrengthFull = 0x100;
 
 // 0x80067440's moving branch, the one that honours kTurnBlocks: Buzz not standing still on the ground.
 bool moving(Core &core) {
-  const auto still = [&core](std::uint32_t word) { return std::abs(static_cast<std::int32_t>(core.mem_r32(word))) < 4; };
-  const bool standing = still(0x800B21F0u) && still(0x800B21F8u) && core.mem_r32(0x800A10A0u) == 0 &&
-                        core.mem_r16(0x800B2224u) != 0;
+  const auto still = [&core](std::uint32_t word) {
+    return std::abs(static_cast<std::int32_t>(core.mem_r32(word))) < 4;
+  };
+  const bool standing =
+      still(0x800B21F0u) && still(0x800B21F8u) && core.mem_r32(0x800A10A0u) == 0 && core.mem_r16(0x800B2224u) != 0;
   const bool hanging = static_cast<std::int32_t>(core.mem_r32(0x800A1244u)) > 0 && core.mem_r16s(0x800B2218u) == 0xF;
   return !standing && !hanging;
 }
