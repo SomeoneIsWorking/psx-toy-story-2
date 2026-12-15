@@ -1,12 +1,12 @@
 ---
 id: 57
 title: Boot runs the front-end load and two screens as one unpresented call
-status: open
+status: resolved
 symptom: worst=501.63ms between fence 1 and fence 2, the first two presents after boot
 state_items: S007
 tags: front-end,pacing,boot
 created: 2026-10-28
-updated: 2026-12-05
+updated: 2026-12-15
 ---
 
 # 0057 — Boot runs the front-end load and two screens as one unpresented call
@@ -61,3 +61,19 @@ and the fence 1 to fence 3 intervals.
 
 ## Transcripts (2026-12-05)
 The transcripts confirm only the screen fix `d7708b2` landed; the decode hold (native DecompressRAW) has no work and no user report. Stays open.
+
+## Resolved (2026-12-15): native DecompressRAW
+DecompressRAW `0x80021190` is a clean leaf: no calls, every register saved and restored but `v0` (the unpacked
+length), reading the stream and writing the output byte by byte (RE in `external/toystory2-decomp/docs/re-frontier.md`
+RE-08). `RawDecompressor` (`game/asset/raw_decompressor.*`) is its native body, a transcription of its branch graph
+over guest RAM in the same byte order (so an in-place chunk decodes alike), with one executable-write notification
+over the output.
+
+Shown 2026-12-15 (hidden, ires 0, fps60, 3840x2160 sink, unpaced, `scratch/rawdecode/`):
+- Byte for byte: the override differential on every call (`PSXPORT_OVERRIDE_DIFF=decompress-raw`, `_EVERY=1`) over
+  boot and `warp level` 0, 13, 5, 8: 184 calls, 180 match in every RAM and scratchpad byte and register, 0 mismatch,
+  4 incomparable (an interrupt during the original) (`diff/run.log`).
+- The cold front-end call's first turn (graphics init, the asset set, the first screen field) runs 52,771 guest
+  cycles, where the decode alone took 7,196,427 over 12 suspended turns; there are no decode turns left
+  (`boot/run.log`, `PSXPORT_DEBUG=guest-call`).
+Every level load decodes through the same routine, so it shortens those too.

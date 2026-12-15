@@ -5,6 +5,7 @@ option(PSXPORT_BUILD_PORT "Build the Toy Story 2 native/dynarec product" ON)
 include(${PSXPORT_DIR}/cmake/psxport.cmake)
 
 set(TOYSTORY2_RUNTIME_SOURCES
+  game/asset/raw_decompressor.cpp
   game/audio/sound_bank.cpp
   game/boot/guest_main_boot.cpp
   game/boot/graphics_sync.cpp

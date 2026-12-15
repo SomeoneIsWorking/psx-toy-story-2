@@ -1,5 +1,6 @@
 #include "runtime/runtime.h"
 
+#include "asset/raw_decompressor.h"
 #include "camera/stick_camera.h"
 #include "cd/file_transfer.h"
 #include "core.h"
@@ -94,6 +95,7 @@ void Runtime::registerOverrides(Game &game) {
   title.levelEndScreen.install(game.core);
   title.overlays.installLoadObserver(game.core);
   cd::FileTransfer::install(game.core);
+  RawDecompressor::install(game.core);
   title.soundBank.install(game.core);
   title.pad.install(game.core);
   title.stickCamera.install(game.core);

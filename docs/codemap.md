@@ -36,6 +36,7 @@ Frame loop: owned. `stepResidentFrame` runs the resident loop `0x8007A9E8`'s upd
 | `PadOwner` | `game/input/pad_owner.*` | The guest's pad decode `0x8003AC58`, pad init and shutdown; the slot buffers `0x800CF8A0`/`0x800CF8C8` |
 | `StickCamera` | `game/camera/stick_camera.*` | `0x80067440`, the follow camera's target: with `PSXPORT_TS2_RIGHT_STICK_CAMERA` (on by default) the right stick turns the orbit yaw by the L2/R2 step under the look camera's stick curve, and the update runs Camera Mode Passive until L2/R2, a scripted camera, the demo or another level |
 | `InputPhase` | `game/input/recording_phase.*` | The replay key from four guest words that hold still per screen |
+| `RawDecompressor` | `game/asset/raw_decompressor.*` | DecompressRAW `0x80021190`, the `.RAW` chunk decoder, native over guest RAM in the guest's byte order |
 | `FileTransfer` | `game/cd/file_transfer.*` | The whole-file read `0x80082608` from the authenticated disc, and its caller's bounded retry |
 | `OverlayImages`, `OverlaySlot` | `game/overlay/overlay_images.*`, `overlay_slot.*` | The LEVEL (`0x800D12C0`) and MEMORY/FMV (`0x800D5D20`) slots: authenticate, publish, retire with invalidation |
 | `LevelSlotImage`, `SharedSlotImage` | `game/overlay/{level,shared}_slot_image.*` | The retail module tables of the two slots |
