@@ -22,6 +22,10 @@ public:
 
   // What the guest's own decoder answers from the published packet: active high, nothing when released.
   uint16_t decode(Core &core);
+
+  // The right stick's x in the published analog packet on the guest's stick scale (-0x8000..0x7F00, right
+  // positive); 0 for a digital packet. Retail's stick select never names the right stick, so only the port reads it.
+  static int32_t rightStickX(Core &core);
 };
 
 } // namespace ts2

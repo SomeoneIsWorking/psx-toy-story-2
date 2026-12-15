@@ -1,5 +1,6 @@
 #include "runtime/runtime.h"
 
+#include "camera/stick_camera.h"
 #include "cd/file_transfer.h"
 #include "core.h"
 #include "crt0_boot.h"
@@ -94,6 +95,7 @@ void Runtime::registerOverrides(Game &game) {
   cd::FileTransfer::install(game.core);
   title.soundBank.install(game.core);
   title.pad.install(game.core);
+  title.stickCamera.install(game.core);
   OrderingTables::name(game.core);
   MeshSubmitters::install(game.core);
   GlowProbe::install(game.core);
@@ -135,6 +137,10 @@ psx::state::NativeStatePort *Runtime::nativeState(Core &core) const {
 
 const psx::present::GuestWidescreenProjection *Runtime::guestWidescreenProjection() const {
   return &guestWidescreenPolicy();
+}
+
+std::span<const psx::game::TitleIntSetting> Runtime::titleIntSettings() const {
+  return {&rightStickCameraSetting(), 1};
 }
 
 const psx::game::HostIdentity *Runtime::hostIdentity() const {

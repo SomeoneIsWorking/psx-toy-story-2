@@ -9,6 +9,7 @@ set(TOYSTORY2_RUNTIME_SOURCES
   game/boot/guest_main_boot.cpp
   game/boot/graphics_sync.cpp
   game/boot/level_start_presentation.cpp
+  game/camera/stick_camera.cpp
   game/cd/file_transfer.cpp
   game/debug/debug_menu.cpp
   game/debug/dev_warp.cpp

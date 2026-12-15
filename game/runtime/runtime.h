@@ -45,6 +45,7 @@ public:
   bool autosaves() const override {
     return true;
   }
+  std::span<const psx::game::TitleIntSetting> titleIntSettings() const override;
   const psx::game::TitleDebugMenu &debugMenu() const override {
     return debugMenu_;
   }

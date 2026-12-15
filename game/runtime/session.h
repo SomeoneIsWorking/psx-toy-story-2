@@ -4,6 +4,7 @@
 #include "boot/graphics_sync.h"
 #include "boot/guest_main_boot.h"
 #include "boot/level_start_presentation.h"
+#include "camera/stick_camera.h"
 #include "fmv/movie_player.h"
 #include "frame/frame_cut.h"
 #include "front_end/level_end_screen.h"
@@ -29,6 +30,7 @@ public:
   OverlayImages overlays;
   audio::SoundBankProcessor soundBank;
   PadOwner pad;
+  StickCamera stickCamera;
   fmv::GuestMoviePlayer moviePlayer;
   LevelEndScreen levelEndScreen;
   MemoryScreen memoryScreen;

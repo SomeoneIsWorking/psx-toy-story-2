@@ -67,6 +67,17 @@ save's terminal state as the retail load would.
 
 Contributing state: S016.
 
+## G006 — Right-stick camera
+
+The user asked (2026-12-15) for the camera to be turned with the right stick, as in C-12 and Spyro. Retail turns it
+only with L2/R2. Pushing the right stick left or right swings the camera around Buzz, faster the further it is
+pushed; letting go leaves the camera where it is until the game's own logic brings it back behind Buzz. A setting,
+on by default, turns it off.
+
+Success requires the turn to go through the game's own camera logic (collision, look-at and camera-relative
+movement stay the game's), both directions, the release behaviour above, and the setting off to play as retail.
+
+Contributing state: S017.
 
 ## Constraints and non-goals
 

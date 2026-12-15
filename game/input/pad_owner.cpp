@@ -186,6 +186,13 @@ uint16_t PadOwner::decode(Core &core) {
   return static_cast<uint16_t>(~core.mem_r16(kPadSlot0 + 2));
 }
 
+int32_t PadOwner::rightStickX(Core &core) {
+  if (core.mem_r8(kPadSlot0) == 0xFFu || (core.mem_r8(kPadSlot0 + 1) & 0xF0u) != 0x70u) {
+    return 0;
+  }
+  return stickAxis(core, kRightX);
+}
+
 void PadOwner::install(Core &core) {
   psx::cpu::installNativeOverride(core, 0x8003EEF0u, "pad-init", initializeOverride);
   psx::cpu::installNativeOverride(core, 0x8003EF78u, "pad-shutdown", shutdownOverride);
