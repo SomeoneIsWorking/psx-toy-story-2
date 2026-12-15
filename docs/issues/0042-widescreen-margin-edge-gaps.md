@@ -1,12 +1,12 @@
 ---
 id: 42
 title: 16:9 margins show gaps at the outer edges
-status: open
+status: resolved
 symptom: Black or dark wedges where floor or wall should continue at the far left and right of the 684-wide canvas
 tags: widescreen,render
 state_items: S010
 created: 2026-10-07
-updated: 2026-12-05
+updated: 2026-12-15
 ---
 
 Seen from boot in every attract level at 16:9 (`scratch/readme-media/survey2.jpg`): the guest's `rgb(33,33,33)`
@@ -51,3 +51,23 @@ level index 14 (id `0xF`): black wedges at the floor in both margins, the right 
 
 ## Transcripts (2026-12-05)
 The last transcript work is the 2026-11-17 level survey (level index 14 wedges, not traced); no user report on the margins and no fix since. Stays open.
+
+## Resolved (2026-12-15)
+The level index 14 wedges were the guest subdividers. Patching each candidate test live on that level (guest code
+words through the debug server, one group at a time: the guest subdividers' `sltiu ...,0x200`, the part drawers'
+`slti ...,0x201`, the world and effect passes, the sprite quads, the cull leaf) filled the right wedge with the
+subdividers' group alone (right margin dark share 20.7% to 6.2%); the other groups changed nothing. Every static
+submitter call refused there was a negative-header mesh (`hasAuxiliaryVertexRecords`, 5244 refusals over six
+meshes), so `0x800100E4` ran on the guest and called the guest subdividers `0x80014D3C`, `0x80016690`,
+`0x8001A4D4`, `0x8001B8AC`, whose centre test is `sltiu x,0x200` (negative x fails too).
+
+`MeshSubmitters` now overrides those four entries with their native ports (`mesh_subdividers.*`, `SplitEngine`
+against `drawnColumns`) on the guest's registers, so a guest submitter's split keeps margin pieces as the native
+body's does. At 4:3 the override differential (`PSXPORT_OVERRIDE_DIFF`, every 8th call, level index 14) matched
+the guest on 796, 42 and 173 sampled calls of the first three (the fourth was not called there). Level index 14 at
+16:9 (`scratch/margins/lv14_ba.png`, `lv14_left.png`): both floor wedges are filled, right margin 20.7% to 6.3%,
+left 6.0% to 4.0% (what remains is the scene's own dark walls). The `warp` survey of all 15 levels before and after
+is `scratch/margins/before/`, `after/` (`before_a.png`, `before_b.png`, `after_a.png`, `after_b.png`). The other 14 levels' margin shares are unchanged
+to within 0.4 points; none of them showed a wedge before. One edge is left untraced: on level index 13 the city
+skyline behind the runway ends in a vertical edge inside the left margin that moves with the camera
+(`scratch/margins/lv13_left.png`); accepting every sprite quad corner (`0x8001FB64`) does not move it.
