@@ -16,11 +16,11 @@ namespace {
 // The reversed OT's head: its last bucket, ClearOTagR(+0x2B4, 0x57C).
 constexpr std::uint32_t kOtHead = facts::kOrderingTableOffset + (facts::kOrderingTableBuckets - 1u) * 4u;
 
-// 0x8003A888's steps before DrawOTag: the screen bars, the VRAM copy effect, the screen effect and the colour tint;
+// 0x8003A888's steps before DrawOTag: the screen bars, the VRAM copy effect, the panorama backdrop and the colour tint;
 // the effects and the tint take no arguments.
 constexpr std::uint32_t kScreenBars = 0x8003DEC4u;
 constexpr std::uint32_t kCopyEffect = 0x8003E498u;
-constexpr std::uint32_t kScreenEffect = 0x8003EFD4u;
+constexpr std::uint32_t kPanoramaBackdrop = 0x8003EFD4u;
 constexpr std::uint32_t kTint = 0x8002DC2Cu;
 // The orbit update 0x8007B850 links the pause menu after the world pass; 0x8007B254 runs its logic before.
 constexpr std::uint32_t kPauseMenu = 0x800742C4u;
@@ -34,7 +34,7 @@ bool step(psx::present::GuestRedraw &redraw, std::uint32_t entry, std::span<cons
   return returned;
 }
 
-// 0x8003A888's effect step: the copy (a device transfer, which refuses) when either mode is 1, else mode 2's effect.
+// 0x8003A888's effect step: the copy (a device transfer, which refuses) when either mode is 1, else the backdrop.
 bool effects(Core &core, psx::present::GuestRedraw &redraw, std::span<const std::uint32_t> buffer) {
   const std::int32_t mode = core.mem_r16s(kEffectMode);
   const std::int32_t override = core.mem_r16s(kEffectOverride);
@@ -47,7 +47,7 @@ bool effects(Core &core, psx::present::GuestRedraw &redraw, std::span<const std:
   if (mode == 1 && !step(redraw, kCopyEffect, buffer)) {
     return false;
   }
-  return mode != 2 || step(redraw, kScreenEffect);
+  return mode != 2 || step(redraw, kPanoramaBackdrop);
 }
 
 } // namespace

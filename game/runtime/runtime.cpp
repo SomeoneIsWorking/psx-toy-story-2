@@ -15,6 +15,7 @@
 #include "render/glow_probe.h"
 #include "render/mesh_submitters.h"
 #include "render/ordering_tables.h"
+#include "render/panorama_backdrop.h"
 #include "runtime/session.h"
 #include "widescreen/guest_widescreen.h"
 #include "widescreen/resident_widescreen.h"
@@ -99,6 +100,7 @@ void Runtime::registerOverrides(Game &game) {
   OrderingTables::name(game.core);
   MeshSubmitters::install(game.core);
   GlowProbe::install(game.core);
+  PanoramaBackdrop::install(game.core);
   ActorIncarnations::install(game.core);
   FrameCut::install(game.core);
   DrawReplay::install(game.core);

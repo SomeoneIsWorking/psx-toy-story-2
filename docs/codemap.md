@@ -46,6 +46,7 @@ Frame loop: owned. `stepResidentFrame` runs the resident loop `0x8007A9E8`'s upd
 | `ResidentWidescreenCull` | `game/widescreen/resident_widescreen.*` | Widened visibility window `0x80027AF0` and screen rectangle `0x80010000` |
 | `OrderingTables` | `game/render/ordering_tables.*` | Names both OTs so entries carry their bucket |
 | `MeshSubmitters` | `game/render/mesh_submitters.*` | Overrides `0x800100E4` and `0x80017FF8`: the native body when it covers the call, else the guest original; and the four guest subdividers `0x80014D3C`, `0x80016690`, `0x8001A4D4`, `0x8001B8AC` that original calls, on their native ports |
+| `PanoramaBackdrop` | `game/render/panorama_backdrop.*` | `0x8003EFD4`, the deferred display's effect mode 2: the level's panorama strip as 64x32 sprites, scrolled by the camera yaw and repeated across `drawnColumns` (retail: -63..511) |
 | `GlowProbe` | `game/render/glow_probe.*` | `0x80040160`: the world pass's light probe readback and glows; a replay reads the strip from VRAM |
 | `MeshDrawers` | `game/render/mesh_drawers.*` | The one entry to the ported mesh bodies: plan, run |
 | `StaticMeshDrawer` | `game/render/static_mesh_drawer.*`, `static_mesh_plan.cpp`, `static_mesh_layout.h` | `0x800100E4`, positive-header meshes |
