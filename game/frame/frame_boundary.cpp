@@ -351,10 +351,6 @@ ResidentPreparationProgress CoreFrameBoundary::prepareResident() {
   return ResidentPreparationProgress::ready;
 }
 
-void CoreFrameBoundary::showMemoryDialog() {
-  callMemoryDispatcher(9, 0x80, "memory dialog asset load");
-}
-
 // 0x800415E4 (MEMORY CARD) and 0x8004171C (MOVIE VIEWER) load assets and then run their own display loop
 // on the 0x8003FA68 barrier, so each is a field-spanning call: one display field per step.
 void CoreFrameBoundary::beginMemorySelection() {
@@ -365,6 +361,13 @@ void CoreFrameBoundary::beginMemorySelection() {
 void CoreFrameBoundary::beginMovieViewer() {
   beginOverlayCall(kMovieViewer, "movie viewer");
   state_.selectionCall_ = SelectionCall::movieViewerOverlay;
+}
+
+// 0x8007BC74(9, 0x80): the front end's graphics reset and asset set, then the OPTIONS screen MEMORY 0x800D6A74,
+// whose loop runs on the 0x8003FA68 barrier until its 0x2C-field exit fade ends.
+void CoreFrameBoundary::beginOptions() {
+  beginOverlayCall(kMemoryDispatcher, "options", {9, 0x80});
+  state_.selectionCall_ = SelectionCall::optionsOverlay;
 }
 
 bool CoreFrameBoundary::stepMemoryScreen() {
@@ -587,11 +590,13 @@ void CoreFrameBoundary::callMemoryDispatcher(uint32_t a0, uint32_t a1, std::stri
       core_, {kMemoryDispatcher, 0x8007A9E8u, arguments, std::nullopt, owner}, kFiniteInitializationSliceLimit);
 }
 
-void CoreFrameBoundary::beginOverlayCall(uint32_t address, const char *owner) {
+void CoreFrameBoundary::beginOverlayCall(uint32_t address,
+                                         const char *owner,
+                                         const std::array<uint32_t, 4> &arguments) {
   if (state_.fieldCall().pending()) {
     return;
   }
-  state_.fieldCall().begin(core_, {address, 0x8007A9E8u, {}, std::nullopt, owner});
+  state_.fieldCall().begin(core_, {address, 0x8007A9E8u, arguments, std::nullopt, owner});
   session(core_).yieldAtFieldBarrier = true;
 }
 

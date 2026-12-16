@@ -99,8 +99,8 @@ void stepOuterLoop(OuterLoopState &state, OuterLoopBoundary &boundary) {
       beginCurrentMode(state, boundary);
       return;
     case 2:
-      boundary.showMemoryDialog();
-      boundary.finishFrontEndPoll();
+      state.phase = OuterLoopPhase::memoryScreen;
+      boundary.beginOptions();
       return;
     case 3:
       boundary.beginMemorySelection();

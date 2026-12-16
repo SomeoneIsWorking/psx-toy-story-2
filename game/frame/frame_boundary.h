@@ -19,7 +19,7 @@ class Core;
 namespace ts2 {
 
 // Which guest call the one resumable field call is currently running.
-enum class SelectionCall { screenLoop, queuedScreen, memoryCardOverlay, movieViewerOverlay };
+enum class SelectionCall { screenLoop, queuedScreen, memoryCardOverlay, movieViewerOverlay, optionsOverlay };
 
 // Where the screens a finished level shows have got to. The end-screen route (`level % 3 == 0`) runs sequenceMode,
 // completion, prompt, unlock, finale; the transition route runs transition, prompt, status.
@@ -90,10 +90,10 @@ public:
   bool needsInteractiveSelection() const override;
   SelectionProgress stepInteractiveSelection() override;
   ResidentPreparationProgress prepareResident() override;
-  void showMemoryDialog() override;
   bool stepMemoryScreen() override;
   void beginMemorySelection() override;
   void beginMovieViewer() override;
+  void beginOptions() override;
   void restartFrontEnd() override;
   bool residentActive() const override;
   void updateResident() override;
@@ -105,7 +105,7 @@ private:
   void callFiniteInitialization(uint32_t address, std::string_view owner, uint32_t a0);
   void callMemoryDispatcher(uint32_t a0, uint32_t a1, std::string_view owner);
   void beginScreenCall(uint32_t address, const std::array<uint32_t, 4> &arguments, std::string_view owner);
-  void beginOverlayCall(uint32_t address, const char *owner);
+  void beginOverlayCall(uint32_t address, const char *owner, const std::array<uint32_t, 4> &arguments = {});
   void beginSelectionCall();
   uint32_t levelId(uint16_t selection) const;
   bool bootCountdownFinished() const;

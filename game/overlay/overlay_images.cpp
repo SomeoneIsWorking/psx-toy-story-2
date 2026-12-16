@@ -5,6 +5,7 @@
 #include "execution/guest_execution.h"
 #include "execution_exit.h"
 #include "fmv/movie_player.h"
+#include "front_end/card_screen.h"
 #include "game.h"
 #include "native_dispatch.h"
 #include "runtime/session.h"
@@ -90,6 +91,7 @@ void observeFileLoad(Core *core) {
   }
   if (slot->module(*module).identityName == SharedSlotImage::kMemoryIdentityName) {
     session(*core).memoryScreen.install(*core);
+    CardScreen::install(*core);
     session(*core).autosave.installOverlayHooks(*core);
   }
   const std::optional<psx::cpu::ImageIdentity> identity = slot->activeIdentity();

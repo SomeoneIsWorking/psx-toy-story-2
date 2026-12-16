@@ -22,7 +22,7 @@ Frame loop: owned. `stepResidentFrame` runs the resident loop `0x8007A9E8`'s upd
 | `LevelEndScreen` | `game/front_end/level_end_screen.*` | Resident `0x800412F0` (`SetSequenceMode`), the end screen of levels 3, 6, ...: fade in, prompt until Cross, fade out, one field per turn (retail inlines the field barrier and spins on the deferred display) |
 | `DevWarp` | `game/debug/dev_warp.*` | `levelclear` (exit reason 1: the retail level-complete route) and the level arrival of the warp catalogue (`level N`): legal while a level runs; ends it with the attract demo's exit (reason 4, 46-field fade) and the outer loop starts level cursor `<level>` on the player leg |
 | `stepResidentFrame`, `ResidentFrameBoundary` | `game/frame/resident_frame.*` | The per-frame order: quota, logic frame, input, fields, deferred display, present, update, audio |
-| `CoreFrameBoundary`, `FrameCallState` | `game/frame/frame_boundary.*` | Both boundaries over one Core; the state a turn carries to the next. One deferred display `0x80021028` per field: the host runs it unless the guest's own barrier did or a guest call is suspended; the SPU advances one field per delivered field |
+| `CoreFrameBoundary`, `FrameCallState` | `game/frame/frame_boundary.*` | Both boundaries over one Core; the state a turn carries to the next. `beginOptions` runs the OPTIONS screen as a field-spanning call. One deferred display `0x80021028` per field: the host runs it unless the guest's own barrier did or a guest call is suspended; the SPU advances one field per delivered field |
 | `stepOuterLoop`, `OuterLoopState` | `game/frame/outer_loop.*` | One finite outer-loop operation per call: front-end poll field, selection, resident update, transition field; a taken warp replaces the post-level route |
 | `ResidentPreparation` | `game/frame/resident_preparation.*` | Level start `0x8007BEC4` and the play-loop entry as two resumable calls |
 | `FieldCall` | `game/frame/field_call.*` | A guest call driven across display fields over `psx::cpu::ResumableGuestCall` |
@@ -46,6 +46,7 @@ Frame loop: owned. `stepResidentFrame` runs the resident loop `0x8007A9E8`'s upd
 | `LevelSlotImage`, `SharedSlotImage` | `game/overlay/{level,shared}_slot_image.*` | The retail module tables of the two slots |
 | `SoundBankProcessor` | `game/audio/sound_bank.*` | The VAB bank routine `0x8007F108` under the bounded resume loop |
 | `GuestMoviePlayer` | `game/fmv/movie_player.*` | The FMV overlay's player `0x800D7088`: one movie frame per turn, the retail return value |
+| `CardScreen` | `game/front_end/card_screen.*` | The MEMORY overlay's card screen `0x800DEF6C`: its please-wait loop and the save/load pre-steps end on their first field, through the per-iteration flush `0x800E21A4` |
 | `MemoryScreen` | `game/front_end/memory_screen.*` | The MEMORY overlay's still screen `0x800D9704`: one field per turn, Start ends it through its own fade |
 | `guestWidescreenPolicy` | `game/widescreen/guest_widescreen.*` | 16:9 from the configured aspect |
 | `ResidentWidescreenCull` | `game/widescreen/resident_widescreen.*` | Widened visibility window `0x80027AF0` and screen rectangle `0x80010000` |

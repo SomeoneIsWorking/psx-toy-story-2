@@ -31,6 +31,7 @@ set(TOYSTORY2_RUNTIME_SOURCES
   game/frame/spinner_motion.cpp
   game/frame/world_object_motion.cpp
   game/fmv/movie_player.cpp
+  game/front_end/card_screen.cpp
   game/front_end/level_end_screen.cpp
   game/front_end/memory_screen.cpp
   game/front_end/title_menu.cpp
