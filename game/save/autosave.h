@@ -10,7 +10,7 @@ class Core;
 
 namespace ts2::save {
 
-// PSXPORT_TS2_AUTOSAVE: off by default.
+// PSXPORT_TS2_AUTOSAVE: on by default.
 psx::config::Var<bool> &autosaveCvar();
 
 class Autosave {

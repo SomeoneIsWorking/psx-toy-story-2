@@ -65,7 +65,7 @@ constexpr std::uint32_t kStateOffset = 0x204;
 
 constexpr const char *kCardName = "BASLUS-00893";
 
-psx::config::Var<bool> cv_autosave("PSXPORT_TS2_AUTOSAVE", false, psx::config::kSaved);
+psx::config::Var<bool> cv_autosave("PSXPORT_TS2_AUTOSAVE", true, psx::config::kSaved);
 const psx::config::Registration kRegistration{cv_autosave};
 
 bool enabled() {
