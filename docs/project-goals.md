@@ -79,6 +79,14 @@ movement stay the game's), both directions, the release behaviour above, and the
 
 Contributing state: S017.
 
+## G007 — No visor reflection
+
+The user asked (2026-12-16) for a mod that turns off the visor reflection drawn over Buzz's first-person look. A
+setting, off by default (the retail look), hides only the reflection; the rest of the look view, the helmet rim,
+the arm, the HUD and the crosshair stay, and third-person play is unchanged.
+
+Contributing state: S018.
+
 ## Constraints and non-goals
 
 - Guest instructions not deliberately owned by verified native subsystems execute from the

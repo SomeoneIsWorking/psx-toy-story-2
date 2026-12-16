@@ -2,6 +2,7 @@
 
 #include "asset/raw_decompressor.h"
 #include "camera/stick_camera.h"
+#include "camera/visor_reflection.h"
 #include "cd/file_transfer.h"
 #include "core.h"
 #include "crt0_boot.h"
@@ -21,6 +22,7 @@
 #include "widescreen/guest_widescreen.h"
 #include "widescreen/resident_widescreen.h"
 
+#include <array>
 #include <cstdlib>
 #include <lucent/log.h>
 #include <string_view>
@@ -99,6 +101,7 @@ void Runtime::registerOverrides(Game &game) {
   title.soundBank.install(game.core);
   title.pad.install(game.core);
   title.stickCamera.install(game.core);
+  VisorReflection::install(game.core);
   OrderingTables::name(game.core);
   MeshSubmitters::install(game.core);
   GlowProbe::install(game.core);
@@ -144,7 +147,9 @@ const psx::present::GuestWidescreenProjection *Runtime::guestWidescreenProjectio
 }
 
 std::span<const psx::game::TitleIntSetting> Runtime::titleIntSettings() const {
-  return {&rightStickCameraSetting(), 1};
+  static const std::array<psx::game::TitleIntSetting, 2> kSettings{rightStickCameraSetting(),
+                                                                   noVisorReflectionSetting()};
+  return kSettings;
 }
 
 const psx::game::HostIdentity *Runtime::hostIdentity() const {

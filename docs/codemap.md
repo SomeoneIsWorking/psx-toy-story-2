@@ -36,6 +36,7 @@ Frame loop: owned. `stepResidentFrame` runs the resident loop `0x8007A9E8`'s upd
 | guest facts | `game/facts/guest_facts.h` | Graphics buffers, OT and packet pool offsets, the VSync(-1) counter, the play loop's exit reason and countdown; evidence in `external/toystory2-decomp/docs/re-frontier.md` |
 | `PadOwner` | `game/input/pad_owner.*` | The guest's pad decode `0x8003AC58`, pad init and shutdown; the slot buffers `0x800CF8A0`/`0x800CF8C8` |
 | `StickCamera` | `game/camera/stick_camera.*` | `0x80067440`, the follow camera's target: with `PSXPORT_TS2_RIGHT_STICK_CAMERA` (on by default) the right stick turns the orbit yaw by the L2/R2 step under the look camera's stick curve, and the update runs Camera Mode Passive until L2/R2, a scripted camera, the demo or another level |
+| `VisorReflection` | `game/camera/visor_reflection.*` | `0x80066328`, the first-person look: with `PSXPORT_TS2_NO_VISOR_REFLECTION` (off by default) the visor reflection, `AreaObjects` entry `0x2D`, gets the world-object kind 5 the look itself hides it with, after each look update |
 | `InputPhase` | `game/input/recording_phase.*` | The replay key from four guest words that hold still per screen |
 | `RawDecompressor` | `game/asset/raw_decompressor.*` | DecompressRAW `0x80021190`, the `.RAW` chunk decoder, native over guest RAM in the guest's byte order |
 | `FileTransfer` | `game/cd/file_transfer.*` | The whole-file read `0x80082608` from the authenticated disc, and its caller's bounded retry |
