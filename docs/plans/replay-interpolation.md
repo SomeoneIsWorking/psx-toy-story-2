@@ -113,7 +113,9 @@ advances evenly on every present, its in-betweens halfway between the real ones 
 rain draws paired (the unpaired are drops spawned that step), particles 214 of 231, sway 436 of 436, 109 intervals
 replayed, 0 refused. Level index 1: particles 2292 of 2378 paired, sway 2012 of 2012. Buzz's shots on level index 13
 pair by record and fire (temporary log: start fixed, vector stepping evenly). At t = 1 every new blend returns the
-later sample exactly.
+later sample exactly, read from the code rather than a run: `lerpInt` is `from + (to - from) * t` in double, exact for
+int32 at t = 1, and the spin halfword +0x34 the guest's stepper `0x8006F938` always stores masked to 12 bits, so its
+`lerpTurn` low half and the later high half rebuild the later word. No probe build was made for it.
 
 ## Not tracked
 
