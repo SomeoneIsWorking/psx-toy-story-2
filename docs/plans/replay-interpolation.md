@@ -46,6 +46,7 @@ Overrides whose guest call a replay could reach note nothing while `replaying` (
 | posed parts | part records 0x6C at `0x800A9618`: offset s32 `+0..+8`, rotation nine s16 at `+0x58` | `PartMotion` | parts of a model drawn once whose actor has no animation (the player: its update poses them), while the same actor in the same life poses them |
 | sprite frame | `gp+0x898` (`0x800A1570`), the effect pass's sprite frame counter 0..23 | ring of 24 | one record |
 | spinners (`SpinnerMotion`, `game/frame/spinner_motion.*`) | the angles `+0x0C..+0x10` of each instance an effect pool record names (byte `+0xC` from `0x30`) | 12-bit angles | the same instance at the same record index |
+| world objects (`WorldObjectMotion`, `game/frame/world_object_motion.*`) | each `AreaObjects` instance's position `+0x00..+0x08` and its group's rotation (nine s16 from the group's start) | linear; the rotation along the shorter arc with its column scales blended (`rotationBetween`), `+0x12` the later's | the same instance and group at the same entry index; only words that moved are written |
 
 The pose rule follows the frame words' semantics in `external/toystory2-decomp/docs/notes/frame-loop.md`: a frame word blends round its animation's frame
 count only while its animation index holds.
@@ -78,9 +79,22 @@ and leaves the LoadImage write-back to the real run (issue 0061).
 
 ## Not tracked yet
 
-The effect pool's sprite positions and the particle pools `0x80046E50`, `0x80048214`, world objects of `0x8002622C`
-that update code turns (`0x8002DFFC`, `0x8002E2A4`, `0x8002E52C`), the light matrices `0x800A8360..` and texture
-scroll step at the logic rate.
+The effect pool's sprite positions and the particle pools `0x80046E50`, `0x80048214` (level index 13's rain), the
+light matrices `0x800A8360..` and texture scroll step at the logic rate.
+
+Both particle passes only draw (decompiled 2026-12-16): `0x80048214` walks 64 records of `0x10` at the pointer
+`gp+0x7D8` (`0x800A14B0`), position s32 `+0x00..+0x08`, drawn while `+0x0C` is nonzero; `0x80046E50` walks `0x38`-byte
+records from `0x800C5DB0` (count `0x800A14A4`), a texture index at `+0x00`, position `+0x18..+0x20` and a segment
+vector `+0x28..+0x30`. A track needs their updaters first, to tell a particle that moved from one respawned in the
+same record (a straight blend across a respawn draws it flying back); parked as costly for one weather effect.
+
+## World objects (2026-12-16)
+
+A `warp` survey of all 15 levels (`scratch/worldmove/s1`, four RAM dumps a level, `diff.py`) found instances that
+update code moves or turns between draws in 10 of them (level index 3: 32 moving, 13: 43, 4: 14, 12: 10; 1, 2, 5,
+11 and 14 none). With `WorldObjectMotion` the level index 13 plane's propellers show a new pose on every present
+where before each pose was held for two (`scratch/worldmove/new_plane.png` against `old_plane.png`, hidden, ires 0,
+fps60, 3840x2160 sink, unpaced); run end: 2781 moving-object draws, 0 unpaired.
 
 ## Proof (2026-11-11)
 

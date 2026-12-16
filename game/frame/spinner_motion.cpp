@@ -1,7 +1,7 @@
 #include "frame/spinner_motion.h"
 
 #include "core.h"
-#include "frame/frame_cut.h"
+#include "frame/area_objects.h"
 #include "guest_redraw.h"
 
 #include <algorithm>
@@ -13,14 +13,12 @@ namespace {
 using psx::present::Motion;
 
 // The effect pool: a u16 count, then records of 0x10 from +4; a record whose byte +0xC is at least 0x30 names
-// AreaObjects entry +0xC, whose group +0x10 holds the instance at +0x14.
+// AreaObjects entry +0xC.
 constexpr std::uint32_t kEffectPool = 0x800BB3CCu;
 constexpr std::uint32_t kPoolRecords = 0x04u;
 constexpr std::uint32_t kRecordBytes = 0x10u;
 constexpr std::uint32_t kRecordObject = 0x0Cu;
 constexpr std::uint8_t kFirstObject = 0x30u;
-constexpr std::uint32_t kEntryGroup = 0x10u;
-constexpr std::uint32_t kGroupInstance = 0x14u;
 // Angles s16 +0x0C/+0x0E/+0x10; +0x12 is the x scale.
 constexpr std::uint32_t kTurnXY = 0x0Cu;
 constexpr std::uint32_t kTurnZ = 0x10u;
@@ -31,7 +29,7 @@ void SpinnerMotion::sample(Core &core) {
   std::swap(from_, to_);
   to_.clear();
   const std::uint32_t pool = core.mem_r32(kEffectPool);
-  const std::uint32_t objects = core.mem_r32(FrameCut::kAreaObjects);
+  const std::uint32_t objects = area_objects::table(core);
   if (pool == 0u || objects == 0u) {
     return;
   }
@@ -41,11 +39,11 @@ void SpinnerMotion::sample(Core &core) {
     if (object < kFirstObject) {
       continue;
     }
-    const std::uint32_t entry = core.mem_r32(objects + 4u + object * 4u);
+    const std::uint32_t entry = area_objects::entry(core, objects, object);
     if (entry == 0u) {
       continue;
     }
-    const std::uint32_t instance = core.mem_r32(core.mem_r32(entry + kEntryGroup) + kGroupInstance);
+    const std::uint32_t instance = area_objects::instance(core, area_objects::group(core, entry));
     to_.push_back({.record = record,
                    .instance = instance,
                    .turnXY = core.mem_r32(instance + kTurnXY),

@@ -1,8 +1,10 @@
 // draw_motion.h — the guest words the draw section reads that move between resident updates: the camera the
-// update's 0x8002C848 leaves in the scratchpad, the player, the pooled actors and the effect pass's spinners.
+// update's 0x8002C848 leaves in the scratchpad, the player, the pooled actors, the effect pass's spinners and the
+// world objects update code moves.
 #pragma once
 
 #include "frame/spinner_motion.h"
+#include "frame/world_object_motion.h"
 #include "motion_set.h"
 
 #include <array>
@@ -103,7 +105,8 @@ private:
   PartLiveness parts_;
   std::array<psx::present::MotionTrack, kTracks> tracks_;
   SpinnerMotion spinners_;
-  std::array<psx::present::MotionSource *, 1> sources_{&spinners_};
+  WorldObjectMotion worldObjects_;
+  std::array<psx::present::MotionSource *, 2> sources_{&spinners_, &worldObjects_};
 };
 
 } // namespace ts2
