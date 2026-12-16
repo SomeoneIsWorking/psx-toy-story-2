@@ -28,8 +28,10 @@ Frame loop: owned. `stepResidentFrame` runs the resident loop `0x8007A9E8`'s upd
 | `FieldCall` | `game/frame/field_call.*` | A guest call driven across display fields over `psx::cpu::ResumableGuestCall` |
 | `DrawReplay` | `game/frame/draw_replay.*` | The 60 fps in-betweens (`docs/plans/replay-interpolation.md`): samples at the draw-mode packet `0x80046A88` of a resident update, owns the `ReplayFrame`; `replaying` gates the host notes of overrides a replay could reach |
 | `DrawSection` | `game/frame/draw_section.*` | The replayed section: `0x80046A88`, the world pass `0x8002A070` (and the orbit update's pause menu), then the display's links before DrawOTag |
-| `DrawMotion`, `ActorMotion`, `PartMotion` | `game/frame/draw_motion.*` | The section's motion tracks: scratchpad camera, published angles, player, actor pool, part records the update posed, the effect pass's sprite frame counter |
+| `DrawMotion`, `ActorMotion`, `PartMotion`, `ParticleMotion` | `game/frame/draw_motion.*` | The section's motion tracks: scratchpad camera, published angles, player, actor pool, part records the update posed, the effect pass's sprite frame counter, the sway matrices, the particle pool, the rain |
 | `SpinnerMotion` | `game/frame/spinner_motion.*` | The instance angles of the world objects the effect pass `0x80044C18` turns in the draw |
+| `SegmentMotion`, `SegmentEmitters` | `game/frame/segment_motion.*` | The segment list `0x800C5DB0` the pass `0x80046E50` draws: each append `0x80046D54` keyed by its call site's emitter, the shot pool's fills `0x8007E6F0` counted |
+| `ParticleSpawns` | `game/frame/particle_spawns.*` | The particle pool `0x800CE1B8`: how many times the spawner `0x8006D69C` filled each record, the life the particle track pairs within |
 | `WorldObjectMotion` | `game/frame/world_object_motion.*` | Each `AreaObjects` instance's position and its group's rotation, which update code moves between draws (`game/frame/area_objects.h` names the table's layout) |
 | `FrameCut` | `game/frame/frame_cut.*` | Whether a sealed record is a cut: level or area change, camera placed afresh (`0x80065CD0`), camera source switch (`0x80068E2C`) |
 | `GuestCall`, `callGuestToReturn`, `callFiniteGuestToReturn`, `GuestRegisters`, `guestString` | `game/execution/guest_execution.*` | Typed bounded guest calls, their slice caps, and the guest string reader |

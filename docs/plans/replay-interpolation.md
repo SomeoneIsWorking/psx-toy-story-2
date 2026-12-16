@@ -47,6 +47,10 @@ Overrides whose guest call a replay could reach note nothing while `replaying` (
 | sprite frame | `gp+0x898` (`0x800A1570`), the effect pass's sprite frame counter 0..23 | ring of 24 | one record |
 | spinners (`SpinnerMotion`, `game/frame/spinner_motion.*`) | the angles `+0x0C..+0x10` of each instance an effect pool record names (byte `+0xC` from `0x30`) | 12-bit angles | the same instance at the same record index |
 | world objects (`WorldObjectMotion`, `game/frame/world_object_motion.*`) | each `AreaObjects` instance's position `+0x00..+0x08` and its group's rotation (nine s16 from the group's start) | linear; the rotation along the shorter arc with its column scales blended (`rotationBetween`), `+0x12` the later's | the same instance and group at the same entry index; only words that moved are written |
+| sway | four MATRIXes of 0x20 at `0x800A8360` | `TransformRule`: the turn along the shorter arc, its stretch blended | one record each |
+| particles | 64 records of 0x3C at `0x800CE1B8`: position s32 `+0x00..+0x08`, life and height `+0x24/+0x26`, width `+0x28`, spin `+0x34` | `ParticleMotion`: linear; the spin a 12-bit angle wrapped into its turn, its rate `+0x36` the later's | drawn while byte `+0x2C` is nonzero; texture and kind `+0x2C/+0x2D` as key; the life the spawner `0x8006D69C` gave it (`ParticleSpawns`) |
+| rain | 64 records of 0x10 at the pointer `0x800A14B0`: position s32 `+0x00..+0x08` | linear | falling while its floor `+0x0C` is nonzero; the floor as key |
+| segments (`SegmentMotion`, `game/frame/segment_motion.*`) | the list of at most ten 0x38-byte records at `0x800C5DB0` (count `0x800A14A4`): start `+0x18..+0x20`, vector `+0x28..+0x30` | linear | the emitter `0x80046D54` was called for (`SegmentEmitters`): call site and the object there, in its life; unique in both samples |
 
 The pose rule follows the frame words' semantics in `external/toystory2-decomp/docs/notes/frame-loop.md`: a frame word blends round its animation's frame
 count only while its animation index holds.
@@ -77,16 +81,46 @@ and leaves the LoadImage write-back to the real run (issue 0061).
 
 - Front end, level start, selection and MEMORY screens run at one field a frame and have no in-betweens.
 
-## Not tracked yet
+## Particles, rain, segments and sway (2026-12-16)
 
-The effect pool's sprite positions and the particle pools `0x80046E50`, `0x80048214` (level index 13's rain), the
-light matrices `0x800A8360..` and texture scroll step at the logic rate.
+Every pass in the world pass `0x8002A070` that draws these only draws; the code that moves and spawns them runs in the
+resident update, so each in-between pairs a record by the title's own identity and draws an unpaired one as it is.
 
-Both particle passes only draw (decompiled 2026-12-16): `0x80048214` walks 64 records of `0x10` at the pointer
-`gp+0x7D8` (`0x800A14B0`), position s32 `+0x00..+0x08`, drawn while `+0x0C` is nonzero; `0x80046E50` walks `0x38`-byte
-records from `0x800C5DB0` (count `0x800A14A4`), a texture index at `+0x00`, position `+0x18..+0x20` and a segment
-vector `+0x28..+0x30`. A track needs their updaters first, to tell a particle that moved from one respawned in the
-same record (a straight blend across a respawn draws it flying back); parked as costly for one weather effect.
+- Particles: `0x8001FB64` draws the pool `0x800CE1B8` (dust, sparks, smoke, pickups). `0x8006F938` steps it
+  (life `+0x24` down by the fields elapsed, position, size, spin `+0x34 += +0x36 * fields & 0xFFF`) and `0x8006DC1C`
+  collects pickups. The spawner `0x8006D69C` takes the next record whose flag `0x80` is clear or whose life is 0,
+  else the one with the least life, so a live record can be taken over: `ParticleSpawns` (`game/frame/particle_spawns.*`)
+  counts the spawner's fills per record (its return value) and a record pairs only within one count.
+- Rain: `0x80047EC4` (called from the LEVEL overlays of the raining areas) moves each drop down by `+0x04` and sets its
+  floor `+0x0C` to 0 once it passes it; only a record whose floor was already 0 at the step's start is respawned (at
+  most eight a step). A drop is live while its floor is nonzero and the floor is its key, so a respawned drop always
+  passes through a sample where it is not drawn and is never paired with the old one.
+- Segments: `0x80046E50` draws a list the update rebuilds each frame (`0x80044644` empties it, `0x80046D54` appends while
+  fewer than ten), so an index names no object. `SegmentEmitters` observes each append and keys it by its call site:
+  an actor's laser `0x8006A0E4` (the actor in `$s1`, in its life), the player's rope `0x8007D9E8` (two sites, one
+  emission each), Buzz's shots `0x8007E520` (the shot record in `$s0`, in its life: the fire routine `0x8007E6F0`
+  refills a free record or the one nearest its end, and `SegmentEmitters` counts the records it changes), LEVEL08's
+  beams from its table `0x800D4410` (the start in `$a3`) and LEVEL09's boss beam (one emission). No other module
+  calls `0x80046D54`. An append from any other site, or an emitter seen twice in a sample, is drawn as it is.
+- Sway: `0x8002C848` builds four matrices from the wind's 64-entry history (index `gp+0x74C`, rings `0x800BD5F0` and
+  `0x800CD4A8`) and multiplies each by the camera's; the world objects pass draws an instance whose byte `+0x13 & 7` is
+  n under `0x800A8340 + n * 0x20` (`0x8001F67C` multiplies it into the instance's rotation). The re-frontier calls
+  them light matrices and the rings the light and scroll rings; they are what sways grass and the like.
+
+Hidden window, ires 0, fps60, 3840x2160 sink, unpaced (`scratch/particles/`): on level index 13 each raindrop's top
+advances evenly on every present, its in-betweens halfway between the real ones (tops 93, 171, 247, 325 and 86, 183,
+281, 378 px; `rain_halfway.png`), where before a drop held still for one present in two; run end there 1442 of 1582
+rain draws paired (the unpaired are drops spawned that step), particles 214 of 231, sway 436 of 436, 109 intervals
+replayed, 0 refused. Level index 1: particles 2292 of 2378 paired, sway 2012 of 2012. Buzz's shots on level index 13
+pair by record and fire (temporary log: start fixed, vector stepping evenly). At t = 1 every new blend returns the
+later sample exactly.
+
+## Not tracked
+
+- Texture scroll: none found in the resident draw path. The world objects pass's per-instance offset to
+  `StaticMeshSubmitter` reads `0x800A153C`, which only the level setup `0x8002EFB4` writes (0x280); the resident
+  VRAM uploads are the asset loaders and the movie path. The skyline strip scroll (`PanoramaBackdrop`) runs inside
+  the replay from the blended published yaw.
 
 ## World objects (2026-12-16)
 

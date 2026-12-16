@@ -2,6 +2,7 @@
 
 #include "blend.h"
 #include "core.h"
+#include "frame/particle_spawns.h"
 #include "gte_control.h"
 #include "render/actor_incarnation.h"
 #include "runtime/session.h"
@@ -98,6 +99,44 @@ constexpr std::array kPartFields{
 constexpr std::uint32_t kDrawList = 0x800A4298u;
 constexpr std::uint32_t kDrawListMax = kActorCount + 1u;
 
+// 0x8002C848 builds four sway matrices from the wind's 64-entry history (gp+0x74C) after the camera, each then
+// multiplied by the camera's matrix; the world objects pass 0x8002622C draws an instance under 0x800A8340 +
+// (+0x13 & 7) * 0x20.
+constexpr std::uint32_t kSwayMatrices = 0x800A8360u;
+constexpr std::uint32_t kSwayBytes = 0x20u;
+constexpr std::uint32_t kSwayCount = 4u;
+constexpr auto kSwayFields = psx::present::transformFields(0);
+
+// ParticleMotion's words, in its order. The pass draws a record while its texture byte +0x2C is nonzero; +0x2C/+0x2D,
+// texture and kind, name what it holds.
+constexpr std::array kParticleFields{
+    MotionField{.offset = 0x00},
+    MotionField{.offset = 0x04},
+    MotionField{.offset = 0x08},
+    MotionField{.offset = 0x24},
+    MotionField{.offset = 0x28},
+    MotionField{.offset = 0x34},
+};
+constexpr std::size_t kParticleSize = 3;
+constexpr std::size_t kParticleWidth = 4;
+constexpr std::size_t kParticleSpin = 5;
+constexpr unsigned kSpinBits = 12;
+constexpr std::array kParticleKeys{MotionKey{.offset = 0x2C, .mask = 0xFFFFu}};
+constexpr psx::present::RecordByte kParticleDrawn{.offset = 0x2C, .low = 1};
+
+// The rain pool: the pointer gp+0x7D8, 64 records of 0x10, position s32 +0x00..+0x08 and the floor +0x0C.
+constexpr std::uint32_t kRainPool = 0x800A14B0u;
+constexpr std::uint32_t kRainBytes = 0x10u;
+constexpr std::uint32_t kRainCount = 64u;
+constexpr std::uint32_t kRainFloor = 0x0Cu;
+constexpr std::array kRainFields{
+    MotionField{.offset = 0x00},
+    MotionField{.offset = 0x04},
+    MotionField{.offset = 0x08},
+};
+// A respawn sets a new floor; a drop keeps its own while it falls.
+constexpr std::array kRainKeys{MotionKey{.offset = kRainFloor}};
+
 std::uint32_t half(std::uint32_t word, unsigned shift) {
   return (word >> shift) & 0xFFFFu;
 }
@@ -154,6 +193,18 @@ void PartMotion::blend(const Samples &samples, float t, std::span<std::uint32_t>
   const psx::gte::RotationWords rotation = psx::present::rotationBetween(from, to, t);
   std::copy(rotation.begin(), rotation.end(), out.begin() + 3);
   out[7] = (samples.to[7] & 0xFFFF0000u) | (rotation[4] & 0xFFFFu);
+}
+
+void ParticleMotion::blend(const Samples &samples, float t, std::span<std::uint32_t> out) const {
+  const std::span<const std::uint32_t> from = samples.from;
+  const std::span<const std::uint32_t> to = samples.to;
+  for (std::size_t word = 0; word < kParticleSize; ++word) {
+    out[word] = psx::present::lerpWord(from[word], to[word], t);
+  }
+  out[kParticleSize] = psx::present::lerpHalves(from[kParticleSize], to[kParticleSize], t);
+  out[kParticleWidth] = psx::present::blendedWord(Motion::Low16, from[kParticleWidth], to[kParticleWidth], t);
+  out[kParticleSpin] = (to[kParticleSpin] & 0xFFFF0000u) |
+                       psx::present::lerpTurn(from[kParticleSpin], to[kParticleSpin], kSpinBits, t);
 }
 
 void PartLiveness::sample(Core &core) {
@@ -225,6 +276,28 @@ bool ActorLiveness::live(std::uint32_t record) const {
   return listed_.contains(record) && !reborn_.contains(record);
 }
 
+void RainLiveness::sample(Core &core) {
+  falling_.clear();
+  const std::uint32_t pool = core.mem_r32(kRainPool);
+  if (pool == 0u) {
+    return;
+  }
+  for (std::uint32_t index = 0; index < kRainCount; ++index) {
+    const std::uint32_t record = pool + index * kRainBytes;
+    if (core.mem_r32(record + kRainFloor) != 0u) {
+      falling_.insert(record);
+    }
+  }
+}
+
+bool RainLiveness::live(std::uint32_t record) const {
+  return falling_.contains(record);
+}
+
+std::uint32_t ParticleIncarnation::of(Core &core, std::uint32_t record) const {
+  return session(core).particleSpawns.generation(record);
+}
+
 DrawMotion::DrawMotion(Core &core)
     : actor_(core),
       tracks_{{
@@ -244,6 +317,26 @@ DrawMotion::DrawMotion(Core &core)
            .rule = &part_,
            .records = MotionRecords{.stride = kPartBytes, .count = kPartCount, .liveness = &parts_}},
           {.name = "sprite frame", .address = kSpriteFrame, .fields = kSpriteFrameFields, .rule = &spriteFrame_},
+          {.name = "sway",
+           .address = kSwayMatrices,
+           .fields = kSwayFields,
+           .rule = &sway_,
+           .records = MotionRecords{.stride = kSwayBytes, .count = kSwayCount}},
+          {.name = "particles",
+           .address = ParticleSpawns::kPool,
+           .fields = kParticleFields,
+           .rule = &particle_,
+           .keys = kParticleKeys,
+           .records = MotionRecords{.stride = ParticleSpawns::kRecordBytes,
+                                    .count = ParticleSpawns::kRecords,
+                                    .live = kParticleDrawn,
+                                    .incarnation = &particles_}},
+          {.name = "rain",
+           .address = kRainPool,
+           .fields = kRainFields,
+           .keys = kRainKeys,
+           .records = MotionRecords{
+               .throughPointer = true, .stride = kRainBytes, .count = kRainCount, .liveness = &rain_}},
       }} {}
 
 } // namespace ts2

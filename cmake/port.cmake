@@ -26,6 +26,8 @@ set(TOYSTORY2_RUNTIME_SOURCES
   game/frame/outer_loop.cpp
   game/frame/resident_frame.cpp
   game/frame/resident_preparation.cpp
+  game/frame/particle_spawns.cpp
+  game/frame/segment_motion.cpp
   game/frame/spinner_motion.cpp
   game/frame/world_object_motion.cpp
   game/fmv/movie_player.cpp

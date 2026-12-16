@@ -7,6 +7,8 @@
 #include "camera/stick_camera.h"
 #include "fmv/movie_player.h"
 #include "frame/frame_cut.h"
+#include "frame/particle_spawns.h"
+#include "frame/segment_motion.h"
 #include "front_end/level_end_screen.h"
 #include "front_end/memory_screen.h"
 #include "front_end/title_menu.h"
@@ -37,6 +39,8 @@ public:
   TitleMenu titleMenu;
   FrameCut frameCut;
   ActorIncarnations actorIncarnations;
+  SegmentEmitters segmentEmitters;
+  ParticleSpawns particleSpawns;
   TitleState titleState;
   save::Autosave autosave;
   // True while a guest call suspended between display fields (the front-end poll) runs; its field

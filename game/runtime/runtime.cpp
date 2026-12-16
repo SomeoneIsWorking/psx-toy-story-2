@@ -107,6 +107,8 @@ void Runtime::registerOverrides(Game &game) {
   GlowProbe::install(game.core);
   PanoramaBackdrop::install(game.core);
   ActorIncarnations::install(game.core);
+  SegmentEmitters::install(game.core);
+  ParticleSpawns::install(game.core);
   FrameCut::install(game.core);
   DrawReplay::install(game.core);
   ResidentWidescreenCull::install(game.core);

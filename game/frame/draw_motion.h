@@ -1,8 +1,9 @@
 // draw_motion.h — the guest words the draw section reads that move between resident updates: the camera the
-// update's 0x8002C848 leaves in the scratchpad, the player, the pooled actors, the effect pass's spinners and the
-// world objects update code moves.
+// update's 0x8002C848 leaves in the scratchpad, the player, the pooled actors, the effect pass's spinners, the
+// world objects update code moves, the sway matrices, the particles, the rain and the segment effects.
 #pragma once
 
+#include "frame/segment_motion.h"
 #include "frame/spinner_motion.h"
 #include "frame/world_object_motion.h"
 #include "motion_set.h"
@@ -77,6 +78,32 @@ private:
   std::unordered_map<std::uint32_t, Owner> earlier_;
 };
 
+// The rain pool 0x80047EC4 moves (64 records of 0x10 at the pointer 0x800A14B0): a drop falls by +0x04 until it
+// passes its floor +0x0C, which then becomes 0, and only a record whose floor was 0 at the step's start is
+// respawned, so a drop lives while its floor is nonzero and a new one is never sampled in the old one's place.
+class RainLiveness final : public psx::present::MotionLiveness {
+public:
+  void sample(Core &core) override;
+  [[nodiscard]] bool live(std::uint32_t record) const override;
+
+private:
+  std::unordered_set<std::uint32_t> falling_;
+};
+
+// A particle record as 0x8001FB64 draws it: position s32 +0x00..+0x08, life and height s16 +0x24/+0x26, width s16
+// +0x28 under two bytes that step, and the spin +0x34, a 12-bit angle it indexes the sine table with (the step
+// 0x8006F938 keeps it in one turn) whose high half, the spin rate, steps.
+class ParticleMotion final : public psx::present::MotionRule {
+public:
+  void blend(const Samples &samples, float t, std::span<std::uint32_t> out) const override;
+};
+
+// A particle record's life: how many times the spawner 0x8006D69C filled it (ParticleSpawns).
+class ParticleIncarnation final : public psx::present::MotionIncarnation {
+public:
+  [[nodiscard]] std::uint32_t of(Core &core, std::uint32_t record) const override;
+};
+
 class DrawMotion {
 public:
   explicit DrawMotion(Core &core);
@@ -93,7 +120,7 @@ public:
   }
 
 private:
-  static constexpr std::size_t kTracks = 7;
+  static constexpr std::size_t kTracks = 10;
 
   // RotMatrix of the camera's angles with its x row widened by 512/320 and its rows shaken (0x8002C848).
   psx::present::TransformRule camera_{psx::present::TransformRule::Rows::Scaled};
@@ -103,10 +130,16 @@ private:
   ActorLiveness actors_;
   PartMotion part_;
   PartLiveness parts_;
+  RainLiveness rain_;
+  ParticleMotion particle_;
+  ParticleIncarnation particles_;
+  // The wind's sway matrices: a turn of the camera's matrix, rows stretched by the wave.
+  psx::present::TransformRule sway_;
   std::array<psx::present::MotionTrack, kTracks> tracks_;
   SpinnerMotion spinners_;
   WorldObjectMotion worldObjects_;
-  std::array<psx::present::MotionSource *, 2> sources_{&spinners_, &worldObjects_};
+  SegmentMotion segments_;
+  std::array<psx::present::MotionSource *, 3> sources_{&spinners_, &worldObjects_, &segments_};
 };
 
 } // namespace ts2
