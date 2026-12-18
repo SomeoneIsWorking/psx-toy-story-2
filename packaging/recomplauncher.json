@@ -6,20 +6,37 @@
   "inputs": [
     {
       "id": "game",
-      "label": "Your Toy Story 2 disc (NTSC-U, .chd)",
-      "help": "A .chd image of the original PlayStation disc, SLUS-00893.",
-      "formats": [{ "type": "file", "extensions": ["chd"] }]
+      "label": "Your Toy Story 2 disc (.chd)",
+      "help": "A .chd image of the original PlayStation disc of Toy Story 2.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "chd"
+          ]
+        }
+      ]
     }
   ],
   "start": {
-    "program": ["Toy_Story_2_Revamped.exe", "Toy_Story_2_Revamped.app", "AppRun"],
+    "program": [
+      "Toy_Story_2_Revamped.exe",
+      "Toy_Story_2_Revamped.app",
+      "AppRun"
+    ],
     "env": {
       "APPDIR": "{install}",
       "PSXPORT_TS2_DISC": "{input:game}",
-      "PSXPORT_CARD": "{data}/card.mcr",
-      "PSXPORT_SETTINGS": "{data}/settings.ini"
+      "PSXPORT_USER_DATA": "{data}"
     }
   },
-  "saves": ["{data}/card.mcr", "{data}/*.sav", "{data}/settings.ini"],
-  "exit_codes": { "0": "ok" }
+  "saves": [
+    "{data}/toystory2/card.mcr",
+    "{data}/toystory2/*.sav",
+    "{data}/toystory2_port/settings.ini",
+    "{data}/Toy_Story_2_Revamped/settings.ini"
+  ],
+  "exit_codes": {
+    "0": "ok"
+  }
 }
