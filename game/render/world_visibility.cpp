@@ -1,0 +1,293 @@
+#include "render/world_visibility.h"
+
+#include "core.h"
+#include "execution_exit.h"
+#include "facts/guest_facts.h"
+#include "frame/draw_replay.h"
+#include "native_dispatch.h"
+#include "render/distant_detail.h"
+#include "runtime/session.h"
+#include "widescreen/resident_widescreen.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <limits>
+#include <vector>
+
+namespace ts2 {
+namespace {
+
+constexpr std::uint32_t kAreaWalk = 0x80020074u;
+constexpr std::uint32_t kFlaggedWalk = 0x8001ECD4u;
+constexpr std::uint32_t kDrawObjects = 0x8002622Cu;
+
+constexpr std::uint32_t kNearDistance = 0x800A14E8u;
+constexpr std::uint32_t kFarDistance = 0x800A134Cu;
+constexpr std::uint32_t kNearList = 0x800BB4D8u;
+constexpr std::uint32_t kFarList = 0x800C0AB0u;
+constexpr std::uint32_t kBuffer = 0x800A11E0u;
+
+// The areas: byte +0 seen, byte +3 nonzero when seen through the rectangle at +4, bytes of entries +0x10, and for the
+// rectangle its slopes +0xC, +0xE (1/0x4000) and view matrix +0x14.
+constexpr std::uint32_t kAreas = 0x800A8860u;
+constexpr std::uint32_t kAreaCount = 0x800A1590u;
+constexpr std::uint32_t kAreaBytes = 0x34u;
+constexpr std::int32_t kConsoleRight = 0x1FF;
+// 0x8001ECD4's objects: a bit each, first the top one, in the buffer's 0x100 bytes.
+constexpr std::uint32_t kSeenBits = 0x800B14A8u;
+
+constexpr std::uint32_t kEntryBytes = 0x14u;
+constexpr std::uint32_t kKindHidden = 5u;
+constexpr std::uint32_t kKindFar = 0x40u;
+constexpr std::uint32_t kKindBackdrop = 0x80u;
+constexpr std::int64_t kBackdropRange = 0x600000; // squared, of a sixteenth of the distance
+constexpr double kBackdropDepth = 20000.0;        // the area walk's only
+constexpr std::uint32_t kGroup = 0x10u;
+constexpr std::uint32_t kGroupSkips = 0x26u; // per buffer: passes to skip after one that drew nothing
+
+// 0x80027724 merges a list with the last one through two arrays of 256 entries on its stack.
+constexpr std::size_t kListLimit = 250;
+
+constexpr double kOne = 4096.0;
+constexpr double kConsoleHalfWidth = 256.0;
+constexpr double kConsoleRise = 0.75; // the view's height for its width
+
+using Matrix = std::array<std::uint32_t, 5>;
+
+// A view's side planes: |x| <= across * z and |y| <= rise * z, a sphere passing when any of it does.
+struct View {
+  std::array<std::array<double, 3>, 3> rows{};
+  double across = 1.0;
+  double rise = kConsoleRise;
+};
+
+struct Reach {
+  std::int32_t near = 0;
+  std::int32_t far = 0;
+};
+
+struct Seen {
+  std::uint32_t entry = 0;
+  bool far = false;
+  bool extra = false; // past the console's own distances
+  std::int64_t distance = 0;
+};
+
+std::int32_t signedWord(Core &core, std::uint32_t at) {
+  return static_cast<std::int32_t>(core.mem_r32(at));
+}
+
+Matrix readMatrix(Core &core, std::uint32_t at) {
+  Matrix words{};
+  for (std::uint32_t i = 0; i != words.size(); ++i) {
+    words[i] = core.mem_r32(at + 4u * i);
+  }
+  return words;
+}
+
+View viewOf(const Matrix &words, double across, double rise) {
+  View view{.across = across, .rise = rise};
+  for (std::size_t i = 0; i != 9; ++i) {
+    view.rows[i / 3][i % 3] = static_cast<std::int16_t>(words[i / 2] >> (16 * (i % 2))) / kOne;
+  }
+  return view;
+}
+
+std::int64_t squaredRange(std::int32_t distance) {
+  const std::int64_t range = (distance * 5) >> 4;
+  return range * range;
+}
+
+class Lists {
+public:
+  Lists(Core &core, std::uint32_t eye, double backdropDepth)
+      : core_(core), backdropDepth_(backdropDepth),
+        eye_{signedWord(core, eye), signedWord(core, eye + 4u), signedWord(core, eye + 8u)} {
+    const DistantDetail &detail = session(core).distantDetail;
+    retail_ = {signedWord(core, kNearDistance), signedWord(core, kFarDistance)};
+    reach_ = {detail.reach(retail_.near), detail.reach(retail_.far)};
+  }
+
+  void test(std::uint32_t entry, const View &view) {
+    const std::uint32_t kind = core_.mem_r8(entry + 0xEu);
+    if (kind == kKindHidden) {
+      return;
+    }
+    const std::int32_t radius = core_.mem_r16(entry + 0xCu);
+    const std::array<std::int32_t, 3> from{signedWord(core_, entry) - eye_[0],
+                                           signedWord(core_, entry + 4u) - eye_[1],
+                                           signedWord(core_, entry + 8u) - eye_[2]};
+    const std::int64_t dx = from[0] >> 4;
+    const std::int64_t dz = from[2] >> 4;
+    const std::int64_t r = radius >> 4;
+    const std::int64_t distance = dx * dx - r * r + dz * dz;
+    const std::array<double, 3> at = turned(view, from);
+    if (at[2] + radius <= 0.0 || !inside(at[0], at[2], view.across, radius) ||
+        !inside(at[1], at[2], view.rise, radius)) {
+      return;
+    }
+    const auto within = [&](std::int32_t range, std::int32_t depth) {
+      return distance < squaredRange(range) && at[2] - radius < depth * 4.0;
+    };
+    Seen seen{.entry = entry, .far = true, .distance = distance};
+    if ((kind & kKindBackdrop) != 0u) {
+      if (distance >= kBackdropRange || at[2] >= backdropDepth_) {
+        return;
+      }
+    } else {
+      seen.far = (kind & kKindFar) != 0u;
+      if (!within(seen.far ? reach_.far : reach_.near, reach_.far)) {
+        return;
+      }
+      seen.extra = !within(seen.far ? retail_.far : retail_.near, retail_.far);
+    }
+    seen_.push_back(seen);
+  }
+
+  // Writes both lists; $v0 holds the near count and, in the high half, the far one.
+  void store() {
+    limit(false);
+    limit(true);
+    std::uint32_t nearCount = 0;
+    std::uint32_t farCount = 0;
+    const std::uint32_t skips = kGroupSkips + core_.mem_r32(kBuffer);
+    for (const Seen &seen : seen_) {
+      if (seen.far) {
+        core_.mem_w32(kFarList + 4u * farCount++, seen.entry);
+      } else {
+        core_.mem_w32(kNearList + 4u * nearCount++, seen.entry);
+      }
+      // A skip hides an object that has since turned into the picture.
+      core_.mem_w8(core_.mem_r32(seen.entry + kGroup) + skips, 0);
+    }
+    core_.r[3] = farCount << 16;
+    core_.r[2] = nearCount + core_.r[3];
+  }
+
+private:
+  static std::array<double, 3> turned(const View &view, const std::array<std::int32_t, 3> &from) {
+    std::array<double, 3> at{};
+    for (std::size_t row = 0; row != 3; ++row) {
+      for (std::size_t i = 0; i != 3; ++i) {
+        at[row] += view.rows[row][i] * from[i];
+      }
+    }
+    return at;
+  }
+  static bool inside(double side, double depth, double slope, std::int32_t radius) {
+    return std::abs(side) <= slope * depth + radius * std::sqrt(1.0 + slope * slope);
+  }
+
+  // Drops the farthest of the extra objects past what the merge holds.
+  void limit(bool far) {
+    std::size_t held = 0;
+    std::vector<std::int64_t> extras;
+    for (const Seen &seen : seen_) {
+      if (seen.far == far) {
+        ++held;
+        if (seen.extra) {
+          extras.push_back(seen.distance);
+        }
+      }
+    }
+    if (held <= kListLimit || extras.empty()) {
+      return;
+    }
+    const std::size_t keep = extras.size() - std::min(extras.size(), held - kListLimit);
+    std::ranges::sort(extras);
+    const std::int64_t bound = keep == extras.size() ? extras.back() + 1 : extras[keep];
+    std::erase_if(seen_, [&](const Seen &seen) {
+      return seen.far == far && seen.extra && seen.distance >= bound;
+    });
+  }
+
+  Core &core_;
+  double backdropDepth_;
+  std::array<std::int32_t, 3> eye_;
+  Reach retail_;
+  Reach reach_;
+  std::vector<Seen> seen_;
+};
+
+double pictureAcross(Core &core) {
+  const ScreenColumns columns = ResidentWidescreenCull::drawnColumns(core);
+  return (columns.right - columns.left) / (2.0 * kConsoleHalfWidth);
+}
+
+bool ownLists(Core &core) {
+  if (!replaying(core)) {
+    session(core).distantDetail.step(core);
+  }
+  return ResidentWidescreenCull::active(core) || DistantDetail::enabled();
+}
+
+// 0x80020074(entries, view matrix, eye).
+void areaWalk(Core *core) {
+  if (!ownLists(*core)) {
+    psx::cpu::callOriginalToReturn(
+        *core, kAreaWalk, psx::cpu::ExecutionBudget::currentTurn(*core), "world visibility by area");
+    return;
+  }
+  const double across = pictureAcross(*core);
+  const View whole = viewOf(readMatrix(*core, core->r[5]), across, kConsoleRise);
+  Lists lists(*core, core->r[6], kBackdropDepth);
+  std::uint32_t entry = core->r[4];
+  const std::int32_t areas = signedWord(*core, kAreaCount);
+  for (std::int32_t i = 0; i < areas; ++i) {
+    const std::uint32_t area = kAreas + static_cast<std::uint32_t>(i) * kAreaBytes;
+    const std::uint32_t end = entry + static_cast<std::uint32_t>(core->mem_r16s(area + 0x10u));
+    if (core->mem_r16(area) != 0) {
+      // A rectangle cut off at the console's edge goes on into the margin.
+      const bool cut = core->mem_r16s(area + 4u) <= 0 || core->mem_r16s(area + 8u) >= kConsoleRight;
+      const bool wholeView = core->mem_r8(area + 3u) == 0 || (ResidentWidescreenCull::active(*core) && cut);
+      const View view = wholeView ? whole
+                                  : viewOf(readMatrix(*core, area + 0x14u),
+                                           (core->mem_r16(area + 0xCu) >> 2) / kOne,
+                                           (core->mem_r16(area + 0xEu) >> 2) / kOne);
+      for (; entry + kEntryBytes <= end; entry += kEntryBytes) {
+        lists.test(entry, view);
+      }
+    }
+    entry = end;
+  }
+  lists.store();
+}
+
+// 0x8001ECD4(entries, view matrix, eye): the entries end at kind 0.
+void flaggedWalk(Core *core) {
+  if (!ownLists(*core)) {
+    psx::cpu::callOriginalToReturn(
+        *core, kFlaggedWalk, psx::cpu::ExecutionBudget::currentTurn(*core), "world visibility by flag");
+    return;
+  }
+  const View view = viewOf(readMatrix(*core, core->r[5]), pictureAcross(*core), kConsoleRise);
+  Lists lists(*core, core->r[6], std::numeric_limits<double>::infinity());
+  const std::uint32_t bits = kSeenBits + (core->mem_r32(kBuffer) << 8);
+  std::uint32_t entry = core->r[4];
+  for (std::uint32_t i = 0; core->mem_r8(entry + 0xEu) != 0; ++i, entry += kEntryBytes) {
+    if ((core->mem_r8(bits + i / 8u) & (0x80u >> (i % 8u))) != 0u) {
+      lists.test(entry, view);
+    }
+  }
+  lists.store();
+}
+
+void drawObjects(Core *core) {
+  const std::uint32_t retail = core->mem_r32(facts::kDepthLimit);
+  const std::int32_t reach = session(*core).distantDetail.reach(static_cast<std::int32_t>(retail));
+  core->mem_w32(facts::kDepthLimit, static_cast<std::uint32_t>(reach));
+  psx::cpu::callOriginalToReturn(*core, kDrawObjects, psx::cpu::ExecutionBudget::currentTurn(*core), "world objects");
+  core->mem_w32(facts::kDepthLimit, retail);
+}
+
+} // namespace
+
+void WorldVisibility::install(Core &core) {
+  psx::cpu::installNativeOverride(core, kAreaWalk, "world-visibility-areas", areaWalk);
+  psx::cpu::installNativeOverride(core, kFlaggedWalk, "world-visibility-flags", flaggedWalk);
+  psx::cpu::installNativeOverride(core, kDrawObjects, "world-objects-depth", drawObjects);
+}
+
+} // namespace ts2

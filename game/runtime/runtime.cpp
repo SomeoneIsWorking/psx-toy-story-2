@@ -9,15 +9,19 @@
 #include "facts/guest_facts.h"
 #include "frame/draw_replay.h"
 #include "frame/frame_driver.h"
+#include "front_end/still_picture_margins.h"
+#include "front_end/viewfinder_frame.h"
 #include "game.h"
 #include "guest_packet_pool_windows.h"
 #include "input/pad_owner.h"
 #include "overlay/overlay_images.h"
 #include "render/actor_incarnation.h"
+#include "render/distant_detail.h"
 #include "render/glow_probe.h"
 #include "render/mesh_submitters.h"
 #include "render/ordering_tables.h"
 #include "render/panorama_backdrop.h"
+#include "render/world_visibility.h"
 #include "runtime/session.h"
 #include "widescreen/guest_widescreen.h"
 #include "widescreen/resident_widescreen.h"
@@ -112,6 +116,9 @@ void Runtime::registerOverrides(Game &game) {
   FrameCut::install(game.core);
   DrawReplay::install(game.core);
   ResidentWidescreenCull::install(game.core);
+  WorldVisibility::install(game.core);
+  ViewfinderFrame::install(game.core);
+  StillPictureMargins::install(game.core);
   game.cardAutosave.setHostOnly(true);
 }
 
@@ -149,8 +156,8 @@ const psx::present::GuestWidescreenProjection *Runtime::guestWidescreenProjectio
 }
 
 std::span<const psx::game::TitleIntSetting> Runtime::titleIntSettings() const {
-  static const std::array<psx::game::TitleIntSetting, 2> kSettings{rightStickCameraSetting(),
-                                                                   noVisorReflectionSetting()};
+  static const std::array<psx::game::TitleIntSetting, 3> kSettings{
+      rightStickCameraSetting(), noVisorReflectionSetting(), distantDetailSetting()};
   return kSettings;
 }
 

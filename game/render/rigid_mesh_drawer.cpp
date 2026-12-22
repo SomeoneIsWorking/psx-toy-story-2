@@ -100,7 +100,7 @@ private:
   void command(const Kind &kind, std::uint32_t &s0, std::int32_t count);
   Outcome primitive(const Kind &kind, std::uint32_t s0, std::int32_t &count);
   void newSlot(const Kind &kind, std::uint32_t s0, const std::array<std::uint32_t, 4> &corners, std::uint32_t slot);
-  void link(const Kind &kind, std::uint32_t bucket, const std::array<std::uint32_t, 4> &xy);
+  void link(const Kind &kind, std::uint32_t bucket, const std::array<psx::gte::ProjectedVertex, 4> &xy);
   void release(const Kind &kind);
 
   psx::cpu::Gte &gte() const {
@@ -200,7 +200,7 @@ Outcome Walk::primitive(const Kind &kind, std::uint32_t s0, std::int32_t &count)
   const auto vertexZ = [&](std::uint32_t at) {
     return static_cast<std::uint32_t>(m_.mem_r16s(at + 4u));
   };
-  std::uint32_t second = 0;
+  psx::gte::ProjectedVertex second;
   if (kind.quad) {
     gte().writeData(psx::gte::kVxy0, m_.mem_r32(corner[1]));
     gte().writeData(psx::gte::kVz0, m_.mem_r32(corner[1] + 4u));
@@ -211,7 +211,7 @@ Outcome Walk::primitive(const Kind &kind, std::uint32_t s0, std::int32_t &count)
     gte().writeData(psx::gte::kVz1, vertexZ(corner[2]));
     gte().writeData(psx::gte::kVxy2, m_.mem_r32(corner[0]));
     gte().writeData(psx::gte::kVz2, m_.mem_r32(corner[0] + 4u));
-    second = gte().projected(2).word();
+    second = gte().projected(2);
   } else {
     gte().writeData(psx::gte::kVxy2, m_.mem_r32(corner[0]));
     gte().writeData(psx::gte::kVz2, m_.mem_r32(corner[0] + 4u));
@@ -237,14 +237,14 @@ Outcome Walk::primitive(const Kind &kind, std::uint32_t s0, std::int32_t &count)
     }
   }
   // Packet corners 0..3 in the order the projections leave them.
-  std::array<std::uint32_t, 4> xy{};
+  std::array<psx::gte::ProjectedVertex, 4> xy{};
   std::array<std::uint32_t, 4> tests{};
   if (kind.quad) {
-    xy = {gte().projected(2).word(), second, gte().projected(0).word(), gte().projected(1).word()};
-    tests = {xy[3], xy[0], second, xy[2]};
+    xy = {gte().projected(2), second, gte().projected(0), gte().projected(1)};
+    tests = {xy[3].word(), xy[0].word(), second.word(), xy[2].word()};
   } else {
-    xy = {gte().projected(2).word(), gte().projected(1).word(), gte().projected(0).word(), 0u};
-    tests = {xy[2], xy[0], xy[1], 0u};
+    xy = {gte().projected(2), gte().projected(1), gte().projected(0), {}};
+    tests = {xy[2].word(), xy[0].word(), xy[1].word(), 0u};
   }
   const std::span<const std::uint32_t> corners = std::span(tests).first(kind.quad ? 4u : 3u);
   if (!oneSidedQuad) {
@@ -255,7 +255,7 @@ Outcome Walk::primitive(const Kind &kind, std::uint32_t s0, std::int32_t &count)
   }
   if (kind.quad && kind.twoSided) {
     r_.at = gte().readData(psx::gte::kMac0);
-    gte().writeData(psx::gte::kSxy2, second);
+    gte().writeData(psx::gte::kSxy2, second.word());
     if (negative(r_.at)) {
       gte().execute(psx::gte::kNclip);
       r_.v1 = gte().readData(psx::gte::kMac0);
@@ -316,7 +316,7 @@ void Walk::newSlot(const Kind &kind,
   r_.v1 = pair.own;
 }
 
-void Walk::link(const Kind &kind, std::uint32_t bucket, const std::array<std::uint32_t, 4> &xy) {
+void Walk::link(const Kind &kind, std::uint32_t bucket, const std::array<psx::gte::ProjectedVertex, 4> &xy) {
   const std::uint32_t packet = packets_ + (static_cast<std::uint32_t>(m_.mem_r16(slotTable_)) << 2);
   const std::uint32_t head = m_.mem_r16(bucketOffsets_ + bucket) + call_.args[2];
   linkPacket(m_, shapeOf(kind), packet, head, xy);

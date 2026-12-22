@@ -36,11 +36,12 @@ SlotPair fillNewSlot(const psx::present::EmitMemory &memory,
                      const std::array<std::uint32_t, 4> &corners,
                      PacketSlot slot);
 
-// The screen points in packet order (P0, P1, P3, P2), and the packet put at the head of the bucket `head`.
+// The screen points in packet order (P0, P1, P3, P2), each keeping its place, and the packet put at the head of the
+// bucket `head`.
 void linkPacket(const psx::present::EmitMemory &memory,
                 PacketShape shape,
                 std::uint32_t packet,
                 std::uint32_t head,
-                const std::array<std::uint32_t, 4> &xy);
+                const std::array<psx::gte::ProjectedVertex, 4> &xy);
 
 } // namespace ts2

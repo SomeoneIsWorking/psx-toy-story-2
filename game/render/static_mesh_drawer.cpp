@@ -2,6 +2,7 @@
 
 #include "facts/guest_facts.h"
 #include "gte_registers.h"
+#include "render/distant_detail.h"
 #include "render/mesh_cpu.h"
 #include "render/mesh_format.h"
 #include "render/mesh_subdividers.h"
@@ -214,16 +215,16 @@ void Walk::projectQuad(const Handler &handler, std::uint32_t stride) {
   c.gteWrite(psx::gte::kVz1, c.a3);
   c.gteWrite(psx::gte::kVxy2, c.lw(c.t0));
   c.gteWrite(psx::gte::kVz2, c.lw(c.t0 + 4u));
-  c.t6 = c.gteScreen(2).word();
+  c.holdScreen(2, c.gteScreen(2));
   c.v1 = c.lw(kRowMax);
   c.at = c.lw(kRowMin);
   c.gteOp(psx::gte::kRtpt);
   stash(c.lw(c.s0 + stride), true);
   c.sw(kVertices + 12u, c.t3);
   c.sw(kVertices + 8u, c.t2);
-  c.t4 = c.gteScreen(2).word();
-  c.t5 = c.gteScreen(1).word();
-  c.t7 = c.gteScreen(0).word();
+  c.holdScreen(0, c.gteScreen(2));
+  c.holdScreen(1, c.gteScreen(1));
+  c.holdScreen(3, c.gteScreen(0));
   if (!handler.noCull) {
     c.gteOp(psx::gte::kNclip);
   }
@@ -247,9 +248,9 @@ void Walk::projectTriangle(std::uint32_t stride) {
   c.sw(kVertices, c.t0);
   c.sw(kVertices + 4u, c.t1);
   c.sw(kVertices + 8u, c.t2);
-  c.t4 = c.gteScreen(2).word();
-  c.t5 = c.gteScreen(1).word();
-  c.t6 = c.gteScreen(0).word();
+  c.holdScreen(0, c.gteScreen(2));
+  c.holdScreen(1, c.gteScreen(1));
+  c.holdScreen(2, c.gteScreen(0));
   c.gteOp(psx::gte::kNclip);
   c.at = c.lw(kRowMin);
   c.v1 = c.lw(kRowMax);
@@ -425,7 +426,8 @@ void Walk::rewriteUv(const Handler &handler, std::uint32_t level) {
 }
 
 // A textured packet's UV level follows the bucket offset it is linked at (t9). A quad rewrites its UVs when the
-// level changes; a triangle always writes level 0, since its guard on v0 is a packet address and so always set.
+// level changes, and with distant detail stays at level 0; a triangle always writes level 0, since its guard on v0 is a
+// packet address and so always set.
 void Walk::resample(const Handler &handler) {
   MeshCpu &c = c_;
   c.t2 = c.lh(kLodEnabled);
@@ -435,9 +437,9 @@ void Walk::resample(const Handler &handler) {
     return;
   }
   std::uint32_t level = 0;
-  if (handler.shape.quad) {
+  if (handler.shape.quad && !DistantDetail::enabled()) {
     level = c.sgn(c.t9 - kSubdivideNear) <= 0 ? 0u : (c.sgn(c.t9 - kSubdivideFar) <= 0 ? 1u : 2u);
-  } else if (!negative(c.v0)) {
+  } else if (!handler.shape.quad && !negative(c.v0)) {
     c.unported = true;
     return;
   }
@@ -479,7 +481,8 @@ Walk::Outcome Walk::subdivideOrLink(const Handler &handler) {
     c.a3 = c.t2;
   }
   const PacketShape shape = handler.shape;
-  const std::array<std::uint32_t, 4> xy{c.t4, c.t5, shape.quad ? c.t7 : c.t6, c.t6};
+  const std::array<psx::gte::ProjectedVertex, 4> xy{
+      c.screen(0), c.screen(1), c.screen(shape.quad ? 3u : 2u), c.screen(2)};
   linkPacket(m_, shape, c.a3, c.at, xy);
   return Outcome::Linked;
 }

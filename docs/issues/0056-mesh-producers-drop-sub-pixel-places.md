@@ -1,7 +1,7 @@
 ---
 id: 56
 title: Mesh producers drop the GTE's sub-pixel places
-status: open
+status: resolved
 symptom: the world's surfaces wobble as the camera moves: every vertex the native mesh bodies draw snaps to a whole native pixel at high resolution
 tags: render,fps60
 state_items: S011
@@ -37,3 +37,12 @@ vertices land only on every eighth pixel, so walls and floors shimmer whenever t
 steady vertices, which need a place, cannot act on them either. In the report's own draw list 823 of the 1115
 polygons (every one from the native static and rigid bodies) carry no sub-pixel part and no depth, while those from
 drawers the guest runs itself do. Affine texturing is a second, separate cause of the same complaint (issue 0068).
+
+## Resolution (2026-12-22)
+
+The static and rigid bodies and the subdividers keep each vertex's place from the projection to the packet
+(`MeshCpu::holdScreen`/`screen`, `linkPacket` over `gte::ProjectedVertex`), and a subdivider the guest calls takes the
+places its registers carried. Shown on the report's state at 3840x2160, twelve presents in a row, old build against new:
+the furniture stood still or jumped 8 sink pixels (one native pixel) between presents, and now moves 2 to 6 on every
+one; a crack that opened in the side of the bedside table is gone. No in-between was refused. What still bends is the
+texture inside a polygon (issue 0068).

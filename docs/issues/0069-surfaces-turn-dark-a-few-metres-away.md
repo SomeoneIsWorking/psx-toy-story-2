@@ -1,7 +1,7 @@
 ---
 id: 69
 title: Surfaces turn dark a few metres away
-status: open
+status: resolved
 symptom: walls and floors a short way off are flat and dark, and brighten in patches as the player walks up
 tags: render
 state_items: S009
@@ -21,3 +21,8 @@ wall that is dark is the coarse copy (colours 72,56,48) and the lit tiles beside
 cut off polygon by polygon at the limit.
 
 The feature that removes it is plan 0073.
+
+## Resolution (2026-12-22)
+
+`DistantDetail` (plan 0073) keeps the lit tiles over the coarse copy to the distance the console draws the copy. On the
+report's state the coarse seam in the skirting board is gone. With the setting off the console's look remains.

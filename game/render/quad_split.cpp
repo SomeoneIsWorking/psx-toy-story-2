@@ -148,9 +148,10 @@ void QuadSplit::projectMiddles() {
   c.sw(c.t9 + 112, c.v1);
   c.a0 = middleXy(c.s2, c.s6);
   c.sw(c.t9 + 120, c.a0);
-  c.t0 = c.gteScreen(0).word();
-  c.t1 = c.gteScreen(1).word();
-  c.t2 = c.gteScreen(2).word();
+  const std::array<psx::gte::ProjectedVertex, 3> first{c.gteScreen(0), c.gteScreen(1), c.gteScreen(2)};
+  c.t0 = first[0].word();
+  c.t1 = first[1].word();
+  c.t2 = first[2].word();
   c.sw(c.t9 + 44, c.gteRead(17));
   c.sw(c.t9 + 56, c.gteRead(18));
   c.sw(c.t9 + 60, c.gteRead(19));
@@ -159,21 +160,21 @@ void QuadSplit::projectMiddles() {
   c.gteWrite(1, c.lw(c.t9 + 116));
   c.gteWrite(3, c.lw(c.t9 + 124));
   c.gteOp(0x4A280030u);
-  c.sw(c.t9 + 80, c.t0);
-  c.sw(c.t9 + 92, c.t1);
-  c.sw(c.t9 + 96, c.t2);
+  c.storeVertex(c.t9 + 80, first[0]);
+  c.storeVertex(c.t9 + 92, first[1]);
+  c.storeVertex(c.t9 + 96, first[2]);
   c.s0 = shownAxes(c.t2);
-  const std::uint32_t second0 = c.gteScreen(0).word();
-  const std::uint32_t second1 = c.gteScreen(1).word();
+  const psx::gte::ProjectedVertex second0 = c.gteScreen(0);
+  const psx::gte::ProjectedVertex second1 = c.gteScreen(1);
   c.sw(c.t9 + 48, c.gteRead(17));
   c.sw(c.t9 + 52, c.gteRead(18));
-  c.sw(c.t9 + 84, second0);
-  c.sw(c.t9 + 88, second1);
+  c.storeVertex(c.t9 + 84, second0);
+  c.storeVertex(c.t9 + 88, second1);
   if (c.s0 == 3u) {
     c.sw(c.t9 + split_frame::kMask, kFullMask);
     return;
   }
-  const std::array<std::uint32_t, 8> points{c.t0, c.t1, second0, second1, c.t4, c.t5, c.t6, c.t7};
+  const std::array<std::uint32_t, 8> points{c.t0, c.t1, second0.word(), second1.word(), c.t4, c.t5, c.t6, c.t7};
   storeScreenMask({.x = c.t2, .y = c.t2, .shownAxes = c.s0}, points);
 }
 

@@ -35,6 +35,10 @@ its code before that row is changed.
 | `Memory Card is full` | real failure | kept, in words about the save: no room left |
 | `failed to load`, `failed to save`, `failed to format` | real failure | kept; the last in words about the save |
 
+The bar is a PC game, not a console game (user, 2026-12-22). That adds: the save and load screen is a list of saves the
+player picks from, and console wording elsewhere in the executable goes too (`insert controller`, the pad-glyph `cancel`
+line). Their texts are in `SLUS_008.93`; who draws them is unread.
+
 The card file and its format do not change.
 
 ## Order

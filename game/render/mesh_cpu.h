@@ -8,6 +8,7 @@
 #include "render/mesh_culling.h"
 #include "render/mesh_scratch.h"
 
+#include <array>
 #include <cstdint>
 
 namespace ts2 {
@@ -21,6 +22,21 @@ public:
   std::uint32_t s0 = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0, s5 = 0, s6 = 0;
   std::uint32_t ra = 0;
   static constexpr std::uint32_t s7 = kMeshScratch;
+
+  // The screen words t4..t7 hold, by index 0..3.
+  std::uint32_t &screenWord(unsigned i) {
+    std::uint32_t *const words[] = {&t4, &t5, &t6, &t7};
+    return *words[i];
+  }
+  // The register takes the vertex's word; its place stays with it while the register holds that word.
+  void holdScreen(unsigned i, const psx::gte::ProjectedVertex &vertex) {
+    screenWord(i) = vertex.word();
+    screen_[i] = vertex;
+  }
+  psx::gte::ProjectedVertex screen(unsigned i) {
+    const std::uint32_t word = screenWord(i);
+    return screen_[i].word() == word ? screen_[i] : psx::gte::ProjectedVertex::whole(word);
+  }
 
   // Set when a path without a native body is reached; the registers and memory are then meaningless.
   bool unported = false;
@@ -46,6 +62,13 @@ public:
   }
   void sw(std::uint32_t a, std::uint32_t v) const {
     m_.mem_w32(a, v);
+  }
+  // A screen word with its place.
+  psx::gte::ProjectedVertex loadVertex(std::uint32_t a) const {
+    return m_.loadVertex(a);
+  }
+  void storeVertex(std::uint32_t a, const psx::gte::ProjectedVertex &vertex) const {
+    m_.storeVertex(a, vertex);
   }
   void sh(std::uint32_t a, std::uint32_t v) const {
     m_.mem_w16(a, static_cast<std::uint16_t>(v));
@@ -80,6 +103,7 @@ public:
 
 private:
   const psx::present::EmitMemory &m_;
+  std::array<psx::gte::ProjectedVertex, 4> screen_{};
 };
 
 } // namespace ts2

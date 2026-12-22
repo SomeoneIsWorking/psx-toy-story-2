@@ -77,6 +77,12 @@ template <std::uint32_t Entry, void (*Subdivide)(MeshCpu &)> void subdivide(Core
     move(r[31], c.ra);
   };
   exchange(true);
+  constexpr std::uint32_t kT4 = 12;
+  for (unsigned i = 0; i != 4u; ++i) {
+    if (const auto carried = core->vertexPlaces.carried(kT4 + i, r[kT4 + i])) {
+      c.holdScreen(i, {r[kT4 + i], carried->place});
+    }
+  }
   Subdivide(c);
   exchange(false);
 }

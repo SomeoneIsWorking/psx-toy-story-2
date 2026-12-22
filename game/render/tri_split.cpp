@@ -132,27 +132,28 @@ void TriangleSplit::projectMiddles() {
   c.v1 = middleXy(c.s0, c.s2);
   c.gteOp(0x4A280030u);
   c.sw(c.t9 + 112, c.v1);
-  c.t0 = c.gteScreen(0).word();
-  c.t1 = c.gteScreen(1).word();
-  c.t2 = c.gteScreen(2).word();
+  const std::array<psx::gte::ProjectedVertex, 3> first{c.gteScreen(0), c.gteScreen(1), c.gteScreen(2)};
+  c.t0 = first[0].word();
+  c.t1 = first[1].word();
+  c.t2 = first[2].word();
   c.sw(c.t9 + 44, c.gteRead(17));
   c.sw(c.t9 + 60, c.gteRead(18));
   c.sw(c.t9 + 52, c.gteRead(19));
   c.gteWrite(0, c.v1);
   c.gteWrite(1, c.lw(c.t9 + 116));
   c.gteOp(0x4A180001u);
-  c.sw(c.t9 + 80, c.t0);
-  c.sw(c.t9 + 96, c.t1);
-  c.sw(c.t9 + 88, c.t2);
+  c.storeVertex(c.t9 + 80, first[0]);
+  c.storeVertex(c.t9 + 96, first[1]);
+  c.storeVertex(c.t9 + 88, first[2]);
   c.s0 = shownAxes(c.t1);
-  const std::uint32_t last = c.gteScreen(2).word();
+  const psx::gte::ProjectedVertex last = c.gteScreen(2);
   c.sw(c.t9 + 48, c.gteRead(19));
-  c.sw(c.t9 + 84, last);
+  c.storeVertex(c.t9 + 84, last);
   if (c.s0 == 3u) {
     c.sw(c.t9 + split_frame::kMask, kFullMask);
     return;
   }
-  const std::array<std::uint32_t, 6> points{c.t0, c.t2, last, c.t4, c.t5, c.t6};
+  const std::array<std::uint32_t, 6> points{c.t0, c.t2, last.word(), c.t4, c.t5, c.t6};
   storeScreenMask({.x = c.t1, .y = c.t2, .shownAxes = c.s0}, points);
 }
 

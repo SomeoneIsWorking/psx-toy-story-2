@@ -16,6 +16,7 @@
 #include "input/pad_owner.h"
 #include "overlay/overlay_images.h"
 #include "render/actor_incarnation.h"
+#include "render/distant_detail.h"
 #include "runtime/title_state.h"
 #include "save/autosave.h"
 
@@ -39,6 +40,7 @@ public:
   TitleMenu titleMenu;
   FrameCut frameCut;
   ActorIncarnations actorIncarnations;
+  DistantDetail distantDetail;
   SegmentEmitters segmentEmitters;
   ParticleSpawns particleSpawns;
   TitleState titleState;

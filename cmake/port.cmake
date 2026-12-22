@@ -49,6 +49,10 @@ set(TOYSTORY2_RUNTIME_SOURCES
   game/render/mesh_submitters.cpp
   game/render/ordering_tables.cpp
   game/render/panorama_backdrop.cpp
+  game/render/world_visibility.cpp
+  game/render/distant_detail.cpp
+  game/front_end/viewfinder_frame.cpp
+  game/front_end/still_picture_margins.cpp
   game/render/quad_split.cpp
   game/render/quad_split_attributes.cpp
   game/render/rigid_mesh_drawer.cpp

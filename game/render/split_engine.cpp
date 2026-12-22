@@ -38,10 +38,9 @@ std::uint32_t &SplitEngine::child(unsigned i) {
 void SplitEngine::saveFrame() {
   MeshCpu &c = c_;
   const std::array<std::uint32_t, 4> depths{c.t0, c.t1, c.t2, c.t3};
-  const std::array<std::uint32_t, 4> sxy{c.t4, c.t5, c.t6, c.t7};
   for (unsigned i = 0; i != corners_; ++i) {
     c.sh(c.t9 + points_[i].depth, depths[i]);
-    c.sw(c.t9 + points_[i].sxy, sxy[i]);
+    c.storeVertex(c.t9 + points_[i].sxy, c.screen(i));
   }
   const std::array<std::uint32_t, 6> saved{c.a0, c.a1, c.s0, c.s2, c.s5, c.s6};
   for (unsigned i = 0; i != saved.size(); ++i) {
@@ -228,16 +227,9 @@ bool SplitEngine::subdivideChild(unsigned i, std::span<const unsigned> ring) {
   c.s6 = c.t3;
   c.a3 = child(i);
   std::array<std::uint32_t, 4> vertices{};
-  std::array<std::uint32_t, 4> sxy{};
   for (unsigned k = 0; k != ring.size(); ++k) {
     vertices[k] = vertexOf(ring[k]);
-    sxy[k] = c.lw(c.t9 + points_[ring[k]].sxy);
-  }
-  c.t4 = sxy[0];
-  c.t5 = sxy[1];
-  c.t6 = sxy[2];
-  if (ring.size() == 4) {
-    c.t7 = sxy[3];
+    c.holdScreen(k, c.loadVertex(c.t9 + points_[ring[k]].sxy));
   }
   c.t0 = vertices[0];
   c.t1 = vertices[1];
@@ -286,7 +278,7 @@ void SplitEngine::link(ChildLink child, std::uint32_t command, std::span<const u
   c.sw(c.at + 0, c.t6);
   c.sw(packet + 0, c.v1);
   for (unsigned k = 0; k != corners.size(); ++k) {
-    c.sw(packet + f_.xy(k), c.lw(c.t9 + points_[corners[k]].sxy));
+    c.storeVertex(packet + f_.xy(k), c.loadVertex(c.t9 + points_[corners[k]].sxy));
   }
 }
 

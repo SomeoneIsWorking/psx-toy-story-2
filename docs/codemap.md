@@ -12,7 +12,7 @@ Frame loop: owned. `stepResidentFrame` runs the resident loop `0x8007A9E8`'s upd
 | `createCatalog` | `game/entry/catalog.*` | The one-title catalog: `SLUS_008.93` identity, `PSXPORT_TS2_DISC`, provisioning under `scratch/bin`, one `ts2::Runtime` |
 | `ts2::Runtime` | `game/runtime/runtime.*` | The `GameRuntime`: crt0 (`Crt0Boot`), stock libgte/VSync/libgpu/DMA-callback/libcd/pad objects bound in `registerOverrides`, the title overrides, session, frame driver, packet pool, cut, widescreen policy, input phase, host identity |
 | `ts2::Session`, `session` | `game/runtime/session.*` | Per-Core title state: boot owners, overlays, sound banks, pad, movie player, frame cut, actor incarnations, save-state section |
-| `ts2::TitleState` | `game/runtime/title_state.*` | The machine save state's `ts2` section: holds nothing; a restore makes the replay forget its samples |
+| `ts2::TitleState` | `game/runtime/title_state.*` | The machine save state's `ts2` section: holds nothing; a restore hands the overlay slots their images, puts the frame driver in the level loop when a level is loaded (`FrameDriver::resumeLevel`, issue 0076) and makes the replay forget its samples |
 | `GuestMainBoot` | `game/boot/guest_main_boot.*` | The measured prefix of guest main `0x8007A9E8`, then overlay initialization, stopping before the outer loop |
 | `GraphicsSync`, `publishFieldBarrier` | `game/boot/graphics_sync.*` | Graphics init, resident init, shutdown and field barrier (`0x8003A218`, `0x80039D9C`, `0x8003A838`, `0x8003FA68`) with no guest-owned VSync |
 | `LevelStartPresentation` | `game/boot/level_start_presentation.*` | The `0x8007C278` override per level start; suppresses only the demo-forced LOADING card |
@@ -48,18 +48,22 @@ Frame loop: owned. `stepResidentFrame` runs the resident loop `0x8007A9E8`'s upd
 | `GuestMoviePlayer` | `game/fmv/movie_player.*` | The FMV overlay's player `0x800D7088`: one movie frame per turn, the retail return value |
 | `CardScreen` | `game/front_end/card_screen.*` | The MEMORY overlay's card screen `0x800DEF6C`: its please-wait loop and the save/load pre-steps end on their first field, through the per-iteration flush `0x800E21A4` |
 | `MemoryScreen` | `game/front_end/memory_screen.*` | The MEMORY overlay's still screen `0x800D9704`: one field per turn, Start ends it through its own fade |
+| `ViewfinderFrame` | `game/front_end/viewfinder_frame.*` | The level select's viewfinder tiles (`0x80046550` for its eight callers) spread to the wide picture, plain stretches repeated in the gaps |
+| `StillPictureMargins` | `game/front_end/still_picture_margins.*` | Black clear colour beside a still picture (`0x8003DEC4`, effect mode 1) |
 | `guestWidescreenPolicy` | `game/widescreen/guest_widescreen.*` | 16:9 from the configured aspect |
 | `ResidentWidescreenCull` | `game/widescreen/resident_widescreen.*` | Widened visibility window `0x80027AF0` and screen rectangle `0x80010000` |
 | `OrderingTables` | `game/render/ordering_tables.*` | Names both OTs so entries carry their bucket |
 | `MeshSubmitters` | `game/render/mesh_submitters.*` | Overrides `0x800100E4` and `0x80017FF8`: the native body when it covers the call, else the guest original; and the four guest subdividers `0x80014D3C`, `0x80016690`, `0x8001A4D4`, `0x8001B8AC` that original calls, on their native ports |
 | `PanoramaBackdrop` | `game/render/panorama_backdrop.*` | `0x8003EFD4`, the deferred display's effect mode 2: the level's panorama strip as 64x32 sprites, scrolled by the camera yaw and repeated across `drawnColumns` (retail: -63..511) |
 | `GlowProbe` | `game/render/glow_probe.*` | `0x80040160`: the world pass's light probe readback and glows; a replay reads the strip from VRAM |
+| `WorldVisibility` | `game/render/world_visibility.*` | The world's two visibility lists `0x80020074` (by area) and `0x8001ECD4` (by flag), built with the shown picture's side planes and `DistantDetail`'s reach, and the depth limit `0x8002622C` draws to; at 4:3 with the detail off the guest's own bodies run |
+| `DistantDetail` | `game/render/distant_detail.*` | `PSXPORT_TS2_DISTANT_DETAIL`: how far the lit tiles are drawn, held in by the free polygon slots |
 | `MeshDrawers` | `game/render/mesh_drawers.*` | The one entry to the ported mesh bodies: plan, run |
 | `StaticMeshDrawer` | `game/render/static_mesh_drawer.*`, `static_mesh_plan.cpp`, `static_mesh_layout.h` | `0x800100E4`, positive-header meshes |
 | `RigidMeshDrawer` | `game/render/rigid_mesh_drawer.*` | `0x80017FF8` |
 | subdividers | `game/render/mesh_subdividers.*`, `quad_split*`, `tri_split*`, `split_*` | `0x80017B6C` and the clip subdividers over `SplitEngine`, which tests the widened screen columns |
 | slot packets | `game/render/slot_packets.*`, `slot_release.*` | Slot fill, link, child release |
-| `MeshCpu`, culling | `game/render/mesh_cpu.h`, `mesh_culling.*`, `mesh_scratch.h` | The register-level body over `EmitMemory` and `core.gte()`, scratchpad `0x1F800000` |
+| `MeshCpu`, culling | `game/render/mesh_cpu.h`, `mesh_culling.*`, `mesh_scratch.h` | The register-level body over `EmitMemory` and `core.gte()`, scratchpad `0x1F800000`; `t4..t7` keep their vertices' places (`holdScreen`, `screen`) |
 | mesh format | `game/render/mesh_format.*`, `mesh_draw_call.h`, `memory_range.*` | Resident mesh layout and command walk; a call's registers and read ranges |
 | `ActorIncarnations` | `game/render/actor_incarnation.*` | Actor reset `0x8006A9FC` bumps the object generation |
 | launcher | `tools/run.py`, `tools/resolve_disc.py`, `tools/extract_exe.py`, `tools/discdump.py` | Disc resolution and extraction for the zero-argument launch |

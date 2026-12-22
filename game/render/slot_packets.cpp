@@ -102,14 +102,14 @@ void linkPacket(const EmitMemory &m,
                 PacketShape shape,
                 std::uint32_t packet,
                 std::uint32_t head,
-                const std::array<std::uint32_t, 4> &xy) {
+                const std::array<psx::gte::ProjectedVertex, 4> &xy) {
   const std::uint32_t chained = m.mem_r32(head);
   const std::uint32_t step = shape.textured ? 12u : 8u;
-  m.mem_w32(packet + 8u, xy[0]);
-  m.mem_w32(packet + 8u + step, xy[1]);
-  m.mem_w32(packet + 8u + 2u * step, xy[2]);
+  m.storeVertex(packet + 8u, xy[0]);
+  m.storeVertex(packet + 8u + step, xy[1]);
+  m.storeVertex(packet + 8u + 2u * step, xy[2]);
   if (shape.quad) {
-    m.mem_w32(packet + 8u + 3u * step, xy[3]);
+    m.storeVertex(packet + 8u + 3u * step, xy[3]);
   }
   std::uint32_t length = shape.textured ? (shape.quad ? kQuadLength : kTriangleLength)
                                         : (shape.quad ? kPlainQuadLength : kPlainTriangleLength);
