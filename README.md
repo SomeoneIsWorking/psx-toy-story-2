@@ -64,7 +64,7 @@ In v0.2.1, the current release:
   moment when the bars of a cutscene open or close.
 - Straight lines on large floors and walls can bend as the view moves.
 - The level title card has grey bars at its sides.
-- The macOS version has not been tried on a real Mac by us.
+- The macOS version has not been tried on a real Mac.
 
 Press B in the game to save a report of what went wrong, or [open an
 issue](https://github.com/SomeoneIsWorking/psx-toy-story-2/issues).
