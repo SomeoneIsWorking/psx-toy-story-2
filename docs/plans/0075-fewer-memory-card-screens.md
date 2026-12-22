@@ -1,7 +1,7 @@
 ---
 id: 75
 title: Fewer memory card screens
-status: planned
+status: in-progress
 state_items: S016
 created: 2026-12-22
 ---
@@ -15,8 +15,7 @@ Asked for by the user on 2026-12-22 for every port. The request and the rules ar
 ## What the title can show
 
 Listed from the text of the MEMORY overlay (`BITS/MEMORY.BIN`); the resident executable has no card text. The words are
-read from the file. Which step of the card screen (`MemoryCard`, `0x800DEF6C`) shows each one still has to be read from
-its code before that row is changed.
+read from the file. The screen's steps are in the decomp's `docs/notes/saving.md`.
 
 | text | rule in 0245 | planned |
 |---|---|---|
@@ -41,10 +40,25 @@ line). Their texts are in `SLUS_008.93`; who draws them is unread.
 
 The card file and its format do not change.
 
-## Order
+## Built and shown (2026-12-23)
 
-1. The unformatted card and the checks on entry.
-2. The slot line, the block counts and the single-answer confirmations.
-3. The remaining words, in the game's own lettering, and the title menu's row.
+`CardScreen` (`game/front_end/card_screen.*`) through the screen's own text drawer `0x800E1984` and its step word. One
+hidden run from a cold boot with an empty card walked all of it: save, load, overwrite declined, overwrite confirmed,
+load again.
 
-Done when a player can start, save, continue and load without reading "memory card", shown in the running port.
+- The title menu's row reads SAVED GAMES.
+- Loading opens on the newest save, saving on a new one, and both go straight on when chosen. One "new save" stands for
+  all free places.
+- A save shows when it was made, in place of its blocks. The lettering has no colon, so the time has a dot.
+- Only writing over a save asks first. Since the card waits were removed that question had been skipped, so one press
+  overwrote a save; it waits for an answer again.
+- "Memory Card slot 1", the block lines and "checking new Memory Card" are gone; a full card says "no room for a new
+  save".
+- The port formats a blank card itself and always reports one, so the format and insert texts are not reached. A full
+  card and another game's save on the card were not shown.
+
+## Left
+
+- The autosave and its backups are not in the list (`CardAutosave::keptSaves()`); CONTINUE GAME loads the newest.
+- The picture on the screen is Rex holding a memory card, and a save's name is its file title, `TOY STORY 2:TOK00:00`.
+- `insert controller` (`0x80074F80`) names the console; whether it can appear in the port is unread.

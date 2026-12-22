@@ -9,6 +9,7 @@
 #include "frame/frame_cut.h"
 #include "frame/particle_spawns.h"
 #include "frame/segment_motion.h"
+#include "front_end/card_screen.h"
 #include "front_end/level_end_screen.h"
 #include "front_end/memory_screen.h"
 #include "front_end/title_menu.h"
@@ -37,6 +38,7 @@ public:
   PadOwner pad;
   StickCamera stickCamera;
   fmv::GuestMoviePlayer moviePlayer;
+  CardScreen cardScreen;
   LevelEndScreen levelEndScreen;
   MemoryScreen memoryScreen;
   TitleMenu titleMenu;

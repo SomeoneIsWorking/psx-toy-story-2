@@ -46,7 +46,7 @@ Frame loop: owned. `stepResidentFrame` runs the resident loop `0x8007A9E8`'s upd
 | `LevelSlotImage`, `SharedSlotImage` | `game/overlay/{level,shared}_slot_image.*` | The retail module tables of the two slots |
 | `SoundBankProcessor` | `game/audio/sound_bank.*` | The VAB bank routine `0x8007F108` under the bounded resume loop |
 | `GuestMoviePlayer` | `game/fmv/movie_player.*` | The FMV overlay's player `0x800D7088`: one movie frame per turn, the retail return value |
-| `CardScreen` | `game/front_end/card_screen.*` | The MEMORY overlay's card screen `0x800DEF6C`: its please-wait loop and the save/load pre-steps end on their first field, through the per-iteration flush `0x800E21A4` |
+| `CardScreen` | `game/front_end/card_screen.*` | The MEMORY overlay's screen of saves `0x800DEF6C` (plan 0075): its wording and the date of a save through the text drawer `0x800E1984`; the opening choice, the confirmations left out and the card waits through the per-iteration flush `0x800E21A4` |
 | `MemoryScreen` | `game/front_end/memory_screen.*` | The MEMORY overlay's still screen `0x800D9704`: one field per turn, Start ends it through its own fade |
 | `ViewfinderFrame` | `game/front_end/viewfinder_frame.*` | The level select's viewfinder tiles (`0x80046550` for its eight callers) spread to the wide picture, plain stretches repeated in the gaps |
 | `StillPictureMargins` | `game/front_end/still_picture_margins.*` | Black clear colour beside a still picture (`0x8003DEC4`, effect mode 1) |
