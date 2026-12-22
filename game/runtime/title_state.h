@@ -1,4 +1,5 @@
-// title_state.h — Toy Story 2's save-state section: it holds nothing, and a restore breaks the replay's pairing.
+// title_state.h — Toy Story 2's save-state section: it holds nothing; a state saved in a level resumes in the level
+// loop.
 #pragma once
 
 #include "machine_state.h"

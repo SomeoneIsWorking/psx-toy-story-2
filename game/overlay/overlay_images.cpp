@@ -119,6 +119,20 @@ OverlaySlot *OverlayImages::slotAt(std::uint32_t destination) {
   return nullptr;
 }
 
+void OverlayImages::adopt(Core &core) {
+  level_.adopt(core);
+  shared_.adopt(core);
+}
+
+bool OverlayImages::levelLoaded(Core &core) const {
+  if (!level_.activeIdentity()) {
+    return false;
+  }
+  const std::optional<psx::cpu::ImageIdentity> shared = shared_.activeIdentity();
+  const std::optional<psx::cpu::ImageDescription> image = shared ? core.imageCatalog().describe(*shared) : std::nullopt;
+  return !image || image->name != SharedSlotImage::kMemoryIdentityName;
+}
+
 void OverlayImages::installLoadObserver(Core &core) {
   psx::cpu::installNativeOverride(core, kFileLoader, "overlay-image-loader", observeFileLoad);
 }

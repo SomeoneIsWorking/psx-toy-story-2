@@ -47,8 +47,7 @@ bool repeat(Core &core, std::uint32_t sprite, std::int32_t x, std::int32_t from,
 }
 
 void drawOriginal(Core &core) {
-  psx::cpu::callOriginalToReturn(
-      core, kDrawTintedImage, psx::cpu::ExecutionBudget::currentTurn(core), "tinted image");
+  psx::cpu::callOriginalToReturn(core, kDrawTintedImage, psx::cpu::ExecutionBudget::currentTurn(core), "tinted image");
 }
 
 void tintedImage(Core *core) {

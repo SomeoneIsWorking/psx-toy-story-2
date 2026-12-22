@@ -64,4 +64,4 @@ def compile_pad(taps: tuple[Tap, ...], length: int) -> bytes:
         else:
             runs.append((value, 1))
     # card kind 0 = unknown: this route says nothing about the memory card it was measured against.
-    return encode(0, bytes(32), [(UNKEYED_PHASE, runs)])
+    return encode(0, bytes(32), [(UNKEYED_PHASE, [(mask, frames, None) for mask, frames in runs])])

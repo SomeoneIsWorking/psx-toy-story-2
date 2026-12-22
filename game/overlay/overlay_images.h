@@ -26,6 +26,11 @@ public:
 
   void installLoadObserver(Core &core);
 
+  // After a machine state is loaded: both slots hold the images it was saved with.
+  void adopt(Core &core);
+  // A level's code is loaded and the front end's MEMORY module is gone from the shared slot.
+  bool levelLoaded(Core &core) const;
+
 private:
   OverlaySlot level_;
   OverlaySlot shared_;

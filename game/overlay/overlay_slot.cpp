@@ -74,6 +74,10 @@ void OverlaySlot::retire(Core &core) {
       core, GuestAddressRange{physical, physical + windowBytes_}, psx::cpu::ExecutableWriteSource::ModuleLoad);
 }
 
+void OverlaySlot::adopt(Core &core) {
+  active_ = core.imageCatalog().resolve(loadAddress_);
+}
+
 bool OverlaySlot::publish(Core &core, std::size_t index, std::span<const std::uint8_t> discBytes, std::string &why) {
   const auto digest = authenticateSource(index, discBytes, why);
   if (!digest) {

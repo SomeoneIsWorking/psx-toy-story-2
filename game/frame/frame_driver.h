@@ -28,6 +28,9 @@ public:
     return replay_;
   }
 
+  // A loaded machine state carries no host call: one saved in a level goes on in the level loop. True when it did.
+  bool resumeLevel(Core &core);
+
 private:
   FrameCallState state_;
   DevWarp warp_;

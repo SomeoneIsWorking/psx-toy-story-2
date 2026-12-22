@@ -46,6 +46,8 @@ public:
   std::optional<lucent::content::Sha256>
   authenticateSource(std::size_t index, std::span<const std::uint8_t> discBytes, std::string &why) const;
   void retire(Core &core);
+  // After a machine state replaced the image catalog: the slot's identity is the restored one.
+  void adopt(Core &core);
   bool publish(Core &core, std::size_t index, std::span<const std::uint8_t> discBytes, std::string &why);
   std::optional<psx::cpu::ImageIdentity> activeIdentity() const {
     return active_;
