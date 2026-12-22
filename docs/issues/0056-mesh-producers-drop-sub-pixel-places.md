@@ -1,12 +1,12 @@
 ---
 id: 56
 title: Mesh producers drop the GTE's sub-pixel places
-status: resolved
-symptom: in-betweens of meshes drawn by the quad/triangle splitters and the static, rigid and part-face drawers snap every vertex to a whole native pixel above 1x
+status: open
+symptom: the world's surfaces wobble as the camera moves: every vertex the native mesh bodies draw snaps to a whole native pixel at high resolution
 tags: render,fps60
 state_items: S011
 created: 2026-10-22
-updated: 2026-11-11
+updated: 2026-12-22
 ---
 
 ## Observed
@@ -29,3 +29,11 @@ split midpoints with a place (psxport `presentation.md`, Sub-pixel place) and st
 ## Resolution (2026-11-11)
 
 Moot: in-betweens are the guest's own draw section replayed with blended inputs (`DrawReplay`, `docs/plans/replay-interpolation.md`), so a drawer needs neither a native body nor per-face identity to move at t. The state producers, their recorders and keys are deleted.
+
+## Reopened (2026-12-22, player report of 2026-12-19)
+
+The moot verdict looked only at in-betweens. The bodies themselves still draw every real present, and at 8x their
+vertices land only on every eighth pixel, so walls and floors shimmer whenever the camera moves; smooth geometry and
+steady vertices, which need a place, cannot act on them either. In the report's own draw list 823 of the 1115
+polygons (every one from the native static and rigid bodies) carry no sub-pixel part and no depth, while those from
+drawers the guest runs itself do. Affine texturing is a second, separate cause of the same complaint (issue 0068).

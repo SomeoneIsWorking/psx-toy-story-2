@@ -87,6 +87,16 @@ the arm, the HUD and the crosshair stay, and third-person play is unchanged.
 
 Contributing state: S018.
 
+## G008 — Distant detail
+
+The user asked (2026-12-19) for a mod that stops distant surfaces dropping to low quality. A setting, on by default,
+keeps the detailed surfaces and full-size textures the console gives up a few metres from the camera
+(`docs/plans/0073-distant-detail.md`); off is the console's look.
+
+Success requires the detail to hold across a level without polygons going missing, and the frame rate kept.
+
+Contributing state: S019.
+
 ## Constraints and non-goals
 
 - Guest instructions not deliberately owned by verified native subsystems execute from the
