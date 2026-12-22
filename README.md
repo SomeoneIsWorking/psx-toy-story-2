@@ -13,6 +13,8 @@ Play *Toy Story 2: Buzz Lightyear to the Rescue!* on your PC, from your own Play
 - **Distant detail.** Textures stay sharp at any distance, and surfaces keep their detail further out. It can be turned
   off.
 - **Autosave between levels**, an option in place of the original's save question.
+- **Simpler saves.** Your saves are listed with their dates, with no memory card screens; only writing over a save asks
+  first.
 - **No waiting for the disc.** The game's own loading waits are cut short.
 
 ## What you need
@@ -34,7 +36,7 @@ only.
    |---|---|
    | Windows 10 or 11, 64-bit | `-windows-x86_64.zip`: unpack it and open the `.exe` |
    | Linux, 64-bit, Steam Deck included | `.AppImage`: make it executable and open it |
-   | macOS 13.3 or later | `-macos-x86_64.zip`: unpack it and open the app; macOS asks you to allow it the first time |
+   | macOS 13.3 or later | `-macos-arm64.zip` for Apple silicon, `-macos-x86_64.zip` for Intel: unpack it and open the app; macOS asks you to allow it the first time |
 
 2. The first screen asks for your disc image. Choose it once; the program remembers it.
 
@@ -59,11 +61,10 @@ Pictures at the original 4:3.
 
 ## Known problems
 
-In v0.3.0:
+In v0.3.1:
 
 - Nobody has confirmed a full playthrough of this version yet, so something later in the game may still break.
 - Straight lines on large floors and walls can bend as the view moves.
-- In crowded rooms, walls and floors a short way off can still turn dark and flat, as in the original.
 - The macOS version has not been tried on a real Mac.
 
 Press B in the game to save a report of what went wrong, or [open an
