@@ -58,6 +58,8 @@ set(TOYSTORY2_RUNTIME_SOURCES
   game/render/rigid_mesh_drawer.cpp
   game/render/slot_packets.cpp
   game/render/slot_release.cpp
+  game/render/slot_tables.cpp
+  game/render/slotless_packets.cpp
   game/render/split_engine.cpp
   game/render/static_mesh_drawer.cpp
   game/render/static_mesh_plan.cpp

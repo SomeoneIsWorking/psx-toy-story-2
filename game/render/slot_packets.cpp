@@ -37,45 +37,22 @@ std::uint32_t setTexturePage(const EmitMemory &memory, std::int32_t word) {
   return select;
 }
 
-SlotPair fillNewSlot(const EmitMemory &m,
-                     PacketShape shape,
-                     std::uint32_t descriptor,
-                     const std::array<std::uint32_t, 4> &corners,
-                     PacketSlot slot) {
-  const std::uint32_t words = slot.index << 2;
-  const SlotPair pair{m.mem_r32(kAltPackets) + words, slot.packets + words};
-  const auto both32 = [&](std::uint32_t offset, std::uint32_t value) {
-    m.mem_w32(pair.alt + offset, value);
-    m.mem_w32(pair.own + offset, value);
-  };
-  const auto both16 = [&](std::uint32_t offset, std::uint16_t value) {
-    m.mem_w16(pair.alt + offset, value);
-    m.mem_w16(pair.own + offset, value);
-  };
-  std::array<std::uint32_t, 4> colour{};
-  for (std::size_t i = 0; i != (shape.quad ? 4u : 3u); ++i) {
-    colour[i] = packColour(m.mem_r16s(corners[i] + 6u), i == 0);
+PacketWords packetWords(const EmitMemory &m,
+                        PacketShape shape,
+                        std::uint32_t descriptor,
+                        const std::array<std::uint32_t, 4> &corners,
+                        std::uint32_t level) {
+  PacketWords words;
+  const std::uint32_t count = shape.quad ? 4u : 3u;
+  // The packet's third and fourth corners are the descriptor's fourth and third.
+  const std::array<std::uint32_t, 4> order{0u, 1u, shape.quad ? 3u : 2u, 2u};
+  for (std::uint32_t i = 0; i != count; ++i) {
+    words.colour[i] = packColour(m.mem_r16s(corners[order[i]] + 6u), order[i] == 0);
   }
   const std::uint32_t command = m.mem_r32(shape.quad ? kQuadCommand : kTriangleCommand);
+  words.colour[0] += shape.textured ? command : command - kPlainBias;
   if (!shape.textured) {
-    both32(12, colour[1]);
-    both32(4, colour[0] + command - kPlainBias);
-    if (shape.quad) {
-      both32(20, colour[3]);
-      both32(28, colour[2]);
-    } else {
-      both32(20, colour[2]);
-    }
-    both16(38, 0);
-    return pair;
-  }
-  both32(16, colour[1]);
-  both32(4, colour[0] + command);
-  if (shape.quad) {
-    both32(28, colour[3]);
-    both32(40, colour[2]);
-  } else {
-    both32(28, colour[2]);
+    return words;
   }
   std::uint32_t clut = m.mem_r32(kClutHigh);
   const std::uint32_t uv = shape.quad ? m.mem_r32(descriptor + 4u) : m.mem_r16(descriptor + 6u);
@@ -83,16 +60,43 @@ SlotPair fillNewSlot(const EmitMemory &m,
   if (m.mem_r16(kClutMode) == 0u) {
     clut += (((uv >> 12) & 0xCu) + ((uv >> 6) & 3u)) << 16;
   }
-  const std::uint32_t first = (shape.quad ? (uv & 0xFFFFu) : uv) + clut;
-  const std::uint32_t page = m.mem_r32(kPageWord);
-  both32(12, first);
-  if (shape.quad) {
-    both32(24, (uv >> 16) + page);
-    both16(36, static_cast<std::uint16_t>(rest >> 16));
-    both16(48, static_cast<std::uint16_t>(rest));
-  } else {
-    both32(24, (rest & 0xFFFFu) + page);
-    both16(36, static_cast<std::uint16_t>(rest >> 16));
+  const auto scaled = [level](std::uint32_t texel) {
+    return scaledTexel(texel & 0xFFFFu, level);
+  };
+  words.texel[0] = scaled(uv) + clut;
+  words.texel[1] = scaled(shape.quad ? uv >> 16 : rest) + m.mem_r32(kPageWord);
+  words.texel[2] = scaled(rest >> 16);
+  words.texel[3] = scaled(rest);
+  return words;
+}
+
+SlotPair fillNewSlot(const EmitMemory &m,
+                     PacketShape shape,
+                     std::uint32_t descriptor,
+                     const std::array<std::uint32_t, 4> &corners,
+                     PacketSlot slot) {
+  const std::uint32_t offset = slot.index << 2;
+  const SlotPair pair{m.mem_r32(kAltPackets) + offset, slot.packets + offset};
+  const auto both32 = [&](std::uint32_t at, std::uint32_t value) {
+    m.mem_w32(pair.alt + at, value);
+    m.mem_w32(pair.own + at, value);
+  };
+  const auto both16 = [&](std::uint32_t at, std::uint32_t value) {
+    m.mem_w16(pair.alt + at, static_cast<std::uint16_t>(value));
+    m.mem_w16(pair.own + at, static_cast<std::uint16_t>(value));
+  };
+  const PacketWords words = packetWords(m, shape, descriptor, corners, 0);
+  const std::uint32_t step = shape.textured ? 12u : 8u;
+  for (std::uint32_t i = 0; i != (shape.quad ? 4u : 3u); ++i) {
+    both32(4u + i * step, words.colour[i]);
+  }
+  if (shape.textured) {
+    both32(12, words.texel[0]);
+    both32(24, words.texel[1]);
+    both16(36, words.texel[2]);
+    if (shape.quad) {
+      both16(48, words.texel[3]);
+    }
   }
   both16(38, 0);
   return pair;

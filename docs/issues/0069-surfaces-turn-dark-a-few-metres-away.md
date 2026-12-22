@@ -1,7 +1,7 @@
 ---
 id: 69
 title: Surfaces turn dark a few metres away
-status: open
+status: resolved
 symptom: walls and floors a short way off are flat and dark, and brighten in patches as the player walks up
 tags: render
 state_items: S009
@@ -22,16 +22,27 @@ cut off polygon by polygon at the limit.
 
 The feature that removes it is plan 0073.
 
-## State (2026-12-23)
+## Fix (2026-12-23)
 
-`DistantDetail` (plan 0073) keeps the lit tiles over the coarse copy past the console's distances wherever the packet
-pool has room. On report 110130's state it reaches the full 3000, and walks in levels 1, 4, 6, 9 and 12 end between 2208
-and 3000, against the console's 1280 near and 1664 far.
+Two pools of the executable ran out, and what found them empty was not drawn: the 1850 packet slots at `0x800BEDC0`, one
+per polygon, and the slot tables at `0x800A4410`, one per object. Neither can grow where it is. A split packet names its
+children in 15 bits, which ends at 2520 slots; Andy's House leaves 8 KB of main memory free; and the packets are linked
+by 24-bit main memory addresses, so they cannot live in the expansion window.
 
-On this report's own state (20261219-105925) it does nothing: 48 of the pool's 1850 slots are free, so the reach stays at
-0 and the picture has the same polygons with the setting on and off. Levels 3, 7, 10 and 13 end at 0 too. An earlier
-entry here said the seam in the skirting board was gone because of it; that is withdrawn, as the seam is absent with the
-setting off as well.
+What the pools cannot hold is now drawn from host memory: a polygon without a slot is a host packet in its own bucket
+(`SlotlessPackets`), and an object without a table borrows a table of zeros for the pass (`SlotTables`). Everything past
+the console's own distances is drawn that way, so the pools serve what the console draws. `DistantDetail` no longer
+counts free slots; its reach is always the coarse copies' 3000. A mesh the native drawer does not take still needs a
+table of its own and keeps it.
 
-What is left: a pool with more slots, so crowded rooms get the reach. The pool is `0x800BEDC0`; its size is fixed in
-the executable.
+Shown hidden and unpaced, old build against new, with the same input:
+
+- this report's state (105925): the first frame drawn after the load has the reported dark strip in the corner beside the
+  bed in the old build and lit wall in the new one, two runs identical; over 60 frames 10.1 against 7.5 thousand
+  triangles a present. Nearer the bed both builds draw the same wall;
+- report 110130's state: the same picture as before, everything in place, two runs identical;
+- levels 3, 7, 10 and 13, where the reach used to be 0: the digger's ladder and the far lifts, the hotel's wallpaper and
+  picture, the plane's panel lines and hub are there now. 570 to 770 polygons a frame are without a slot.
+
+No in-between was refused. Level 10 used to compact the full table pool once per object left out, each pass; it is now
+asked first whether it has room.

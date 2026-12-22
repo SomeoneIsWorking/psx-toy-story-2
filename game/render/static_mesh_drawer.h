@@ -17,6 +17,8 @@ public:
 
   // Whether a command with this opcode has a native handler.
   static bool handles(std::uint32_t opcode);
+  // Whether the body draws every polygon of the mesh.
+  static bool handlesMesh(const psx::present::EmitMemory &memory, std::uint32_t mesh);
 
   // The call's inputs when its mesh is one the body handles and a trial run over host copies of them reaches
   // only native code; nullopt leaves the call on the guest original.

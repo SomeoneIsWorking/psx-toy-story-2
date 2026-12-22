@@ -57,12 +57,14 @@ Frame loop: owned. `stepResidentFrame` runs the resident loop `0x8007A9E8`'s upd
 | `PanoramaBackdrop` | `game/render/panorama_backdrop.*` | `0x8003EFD4`, the deferred display's effect mode 2: the level's panorama strip as 64x32 sprites, scrolled by the camera yaw and repeated across `drawnColumns` (retail: -63..511) |
 | `GlowProbe` | `game/render/glow_probe.*` | `0x80040160`: the world pass's light probe readback and glows; a replay reads the strip from VRAM |
 | `WorldVisibility` | `game/render/world_visibility.*` | The world's two visibility lists `0x80020074` (by area) and `0x8001ECD4` (by flag), built with the shown picture's side planes and `DistantDetail`'s reach, and the depth limit `0x8002622C` draws to; at 4:3 with the detail off the guest's own bodies run |
-| `DistantDetail` | `game/render/distant_detail.*` | `PSXPORT_TS2_DISTANT_DETAIL`: how far the lit tiles are drawn, held in by the free polygon slots |
+| `DistantDetail` | `game/render/distant_detail.*` | `PSXPORT_TS2_DISTANT_DETAIL`: how far the lit tiles are drawn, and from which depth a polygon takes no packet slot |
+| `SlotlessPackets` | `game/render/slotless_packets.*` | Overrides the world pass `0x8002A070`: polygons without a packet slot, gathered and linked as host packets in their bucket |
+| `SlotTables` | `game/render/slot_tables.*` | `0x80023C14` and the list merge `0x80027724`: which objects take a slot table from the pool, and the table of zeros the others borrow |
 | `MeshDrawers` | `game/render/mesh_drawers.*` | The one entry to the ported mesh bodies: plan, run |
 | `StaticMeshDrawer` | `game/render/static_mesh_drawer.*`, `static_mesh_plan.cpp`, `static_mesh_layout.h` | `0x800100E4`, positive-header meshes |
 | `RigidMeshDrawer` | `game/render/rigid_mesh_drawer.*` | `0x80017FF8` |
 | subdividers | `game/render/mesh_subdividers.*`, `quad_split*`, `tri_split*`, `split_*` | `0x80017B6C` and the clip subdividers over `SplitEngine`, which tests the widened screen columns |
-| slot packets | `game/render/slot_packets.*`, `slot_release.*` | Slot fill, link, child release |
+| slot packets | `game/render/slot_packets.*`, `slot_release.*` | Slot fill, link, child release; the packet words both kinds of polygon share |
 | `MeshCpu`, culling | `game/render/mesh_cpu.h`, `mesh_culling.*`, `mesh_scratch.h` | The register-level body over `EmitMemory` and `core.gte()`, scratchpad `0x1F800000`; `t4..t7` keep their vertices' places (`holdScreen`, `screen`) |
 | mesh format | `game/render/mesh_format.*`, `mesh_draw_call.h`, `memory_range.*` | Resident mesh layout and command walk; a call's registers and read ranges |
 | `ActorIncarnations` | `game/render/actor_incarnation.*` | Actor reset `0x8006A9FC` bumps the object generation |

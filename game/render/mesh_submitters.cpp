@@ -6,6 +6,7 @@
 #include "native_dispatch.h"
 #include "render/mesh_drawers.h"
 #include "render/mesh_subdividers.h"
+#include "render/slot_tables.h"
 
 #include <lucent/log.h>
 
@@ -29,6 +30,10 @@ template <std::uint32_t Submitter> void submit(Core *core) {
       Submitter, {core->r[4], core->r[5], core->r[6], core->r[7]}, core->r[3], core->r[31], core->r[22]};
   const psx::present::EmitMemory guest(*core);
   if (!MeshDrawers::plan(guest, call)) {
+    if (SlotTables::borrowed(*core)) {
+      core->r[2] = 1; // nothing drawn
+      return;
+    }
     psx::cpu::callOriginalToReturn(*core, Submitter, psx::cpu::ExecutionBudget::currentTurn(*core), "mesh submitter");
     return;
   }

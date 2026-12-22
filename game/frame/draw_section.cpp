@@ -13,9 +13,6 @@
 namespace ts2 {
 namespace {
 
-// The reversed OT's head: its last bucket, ClearOTagR(+0x2B4, 0x57C).
-constexpr std::uint32_t kOtHead = facts::kOrderingTableOffset + (facts::kOrderingTableBuckets - 1u) * 4u;
-
 // 0x8003A888's steps before DrawOTag: the screen bars, the VRAM copy effect, the panorama backdrop and the colour tint;
 // the effects and the tint take no arguments.
 constexpr std::uint32_t kScreenBars = 0x8003DEC4u;
@@ -65,13 +62,13 @@ std::optional<std::uint32_t> DrawSection::draw(Core &core, psx::present::GuestRe
   if (!step(redraw, kScreenBars, arguments) || !effects(core, redraw, arguments) || !step(redraw, kTint)) {
     return std::nullopt;
   }
-  return buffer + kOtHead;
+  return buffer + facts::kOrderingTableHead;
 }
 
 bool DrawSection::linked(std::uint32_t head) const {
   const std::uint32_t offset = psx::gpu::mainRamOffsetOf(head);
-  return offset == psx::gpu::mainRamOffsetOf(facts::kGraphicsBufferA + kOtHead) ||
-         offset == psx::gpu::mainRamOffsetOf(facts::kGraphicsBufferB + kOtHead);
+  return offset == psx::gpu::mainRamOffsetOf(facts::kGraphicsBufferA + facts::kOrderingTableHead) ||
+         offset == psx::gpu::mainRamOffsetOf(facts::kGraphicsBufferB + facts::kOrderingTableHead);
 }
 
 } // namespace ts2

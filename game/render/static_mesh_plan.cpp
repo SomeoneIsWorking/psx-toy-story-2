@@ -8,6 +8,7 @@
 #include "render/static_mesh_drawer.h"
 #include "render/static_mesh_layout.h"
 
+#include <algorithm>
 #include <optional>
 #include <vector>
 
@@ -34,6 +35,18 @@ struct Gathered {
   std::uint32_t releasedCursor = 0;
   std::uint32_t freeIds = 0; // ids the free-list window covers
 };
+
+// The mesh's stream when the native body draws all of it.
+std::optional<ResidentMeshStream> handledStream(const EmitMemory &memory, std::uint32_t mesh) {
+  std::optional<ResidentMeshStream> stream = walkResidentMesh(memory, mesh);
+  if (!stream || stream->layout.hasAuxiliaryVertexRecords || stream->primitives >= kMaxPrimitives ||
+      !std::ranges::all_of(stream->commands, [](const ResidentMeshCommand &command) {
+        return command.terminal || StaticMeshDrawer::handles(command.opcode);
+      })) {
+    return std::nullopt;
+  }
+  return stream;
+}
 
 class Gather {
 public:
@@ -87,14 +100,9 @@ bool Gather::tree(std::uint32_t slot, bool textured) {
 
 std::optional<Gathered> Gather::run(std::optional<std::uint32_t> freeIds) {
   const std::uint32_t mesh = call_.args[0];
-  const std::optional<ResidentMeshStream> stream = walkResidentMesh(m_, mesh);
-  if (!stream || stream->layout.hasAuxiliaryVertexRecords || stream->primitives >= kMaxPrimitives) {
+  const std::optional<ResidentMeshStream> stream = handledStream(m_, mesh);
+  if (!stream) {
     return std::nullopt;
-  }
-  for (const ResidentMeshCommand &command : stream->commands) {
-    if (!command.terminal && !StaticMeshDrawer::handles(command.opcode)) {
-      return std::nullopt;
-    }
   }
   const std::uint32_t tables = m_.mem_r32(facts::kBucketOffsets);
   const std::uint32_t bucketBytes = m_.mem_r32(facts::kDepthLimit) << 2;
@@ -172,6 +180,10 @@ std::optional<std::uint32_t> trial(const EmitMemory &guest, const MeshDrawCall &
 }
 
 } // namespace
+
+bool StaticMeshDrawer::handlesMesh(const EmitMemory &memory, std::uint32_t mesh) {
+  return handledStream(memory, mesh).has_value();
+}
 
 std::optional<MeshDrawInputs> StaticMeshDrawer::plan(const EmitMemory &memory, const MeshDrawCall &call) {
   const std::optional<Gathered> wide = Gather(memory, call).run(std::nullopt);

@@ -8,7 +8,10 @@
 #include "render/mesh_subdividers.h"
 #include "render/slot_packets.h"
 #include "render/slot_release.h"
+#include "render/slot_tables.h"
+#include "render/slotless_packets.h"
 #include "render/static_mesh_layout.h"
+#include "runtime/session.h"
 
 #include <array>
 
@@ -97,11 +100,15 @@ private:
   void rewriteUv(const Handler &handler, std::uint32_t level);
   void release(const Handler &handler, std::uint32_t site);
   Outcome cull(const Handler &handler);
+  std::uint32_t textureLevel(const Handler &handler, std::uint32_t bucketOffset) const;
+  Outcome drawSlotless(const Handler &handler);
   Outcome subdivideOrLink(const Handler &handler);
 
   const EmitMemory &m_;
   const MeshDrawCall &call_;
   MeshCpu c_;
+  bool borrowedTable_ = false;       // zeros that must stay zeros (SlotTables)
+  std::int32_t farthestSlotted_ = 0; // the average depth, times 4, from which nothing takes a slot
 };
 
 void Walk::enter() {
@@ -123,6 +130,8 @@ void Walk::enter() {
   c.s1 = c.lw(facts::kBucketOffsets) + (c.a2 << 2);
   c.t8 = c.lw(kInstanceSlotTable);
   c.s5 = c.lw(facts::kDepthLimit) << 2;
+  borrowedTable_ = SlotTables::borrowed(m_.core());
+  farthestSlotted_ = session(m_.core()).distantDetail.farthestSlotted() * 4;
   c.s3 = c.lw(kSlotPacketBase);
   c.a2 = c.lw(kOrderingTable);
   c.a1 <<= 2;
@@ -395,9 +404,8 @@ std::uint32_t Walk::fillLeftover(PacketShape shape, const std::array<std::uint32
 // The packet's UVs for the distance the primitive is drawn at: full, halved or quartered.
 void Walk::rewriteUv(const Handler &handler, std::uint32_t level) {
   MeshCpu &c = c_;
-  const std::uint32_t mask = level == 1u ? 0xFEFEu : 0xFCFCu;
-  const auto scaled = [&](std::uint32_t value) {
-    return level == 0u ? value : (value & mask) >> level;
+  const auto scaled = [level](std::uint32_t value) {
+    return scaledTexel(value, level);
   };
   if (handler.shape.quad) {
     c.t0 = c.lw(c.s0 + 4u);
@@ -425,6 +433,35 @@ void Walk::rewriteUv(const Handler &handler, std::uint32_t level) {
   c.sh(c.a3 + 36u, c.t2);
 }
 
+std::uint32_t Walk::textureLevel(const Handler &handler, std::uint32_t bucketOffset) const {
+  if (!handler.shape.quad || DistantDetail::enabled()) {
+    return 0;
+  }
+  return c_.sgn(bucketOffset - kSubdivideNear) <= 0 ? 0u : (c_.sgn(bucketOffset - kSubdivideFar) <= 0 ? 1u : 2u);
+}
+
+// The primitive as a host packet, handing back a slot it held.
+Walk::Outcome Walk::drawSlotless(const Handler &handler) {
+  MeshCpu &c = c_;
+  const PacketShape shape = handler.shape;
+  const std::uint32_t bucketOffset = c.lhu(c.at + c.s1);
+  const SlotlessPackets::Polygon polygon{
+      .shape = shape,
+      .descriptor = c.s0,
+      .corners = {c.t0, c.t1, c.t2, c.t3},
+      .level = shape.textured && c.lh(kLodEnabled) != 0u ? textureLevel(handler, bucketOffset) : 0u,
+      .head = bucketOffset + c.a2,
+      .xy = {c.screen(0), c.screen(1), c.screen(shape.quad ? 3u : 2u), c.screen(2)},
+      .site = call_.drawer,
+  };
+  if (!session(m_.core()).slotlessPackets.add(m_, polygon)) {
+    return Outcome::Dropped;
+  }
+  c.sw(kDrawn, 0);
+  cull(handler);
+  return Outcome::Handled;
+}
+
 // A textured packet's UV level follows the bucket offset it is linked at (t9). A quad rewrites its UVs when the
 // level changes, and with distant detail stays at level 0; a triangle always writes level 0, since its guard on v0 is a
 // packet address and so always set.
@@ -436,13 +473,11 @@ void Walk::resample(const Handler &handler) {
   if (c.t2 == 0u) {
     return;
   }
-  std::uint32_t level = 0;
-  if (handler.shape.quad && !DistantDetail::enabled()) {
-    level = c.sgn(c.t9 - kSubdivideNear) <= 0 ? 0u : (c.sgn(c.t9 - kSubdivideFar) <= 0 ? 1u : 2u);
-  } else if (!handler.shape.quad && !negative(c.v0)) {
+  if (!handler.shape.quad && !negative(c.v0)) {
     c.unported = true;
     return;
   }
+  const std::uint32_t level = textureLevel(handler, c.t9);
   const bool unchanged = handler.shape.quad && c.v1 == level;
   c.v1 = level;
   if (unchanged) {
@@ -489,13 +524,19 @@ Walk::Outcome Walk::subdivideOrLink(const Handler &handler) {
 
 Walk::Outcome Walk::place(const Handler &handler) {
   MeshCpu &c = c_;
+  if (borrowedTable_) {
+    return drawSlotless(handler);
+  }
+  if (c.sgn(c.at) >= farthestSlotted_ && drawSlotless(handler) == Outcome::Handled) {
+    return Outcome::Handled;
+  }
   c.v0 += 2u;
   if (c.sgn(c.t9) <= 0) {
     c.a3 = c.lhu(c.v0 - 2u);
     c.t9 = c.lw(kAltPackets);
     c.v1 = c.a3 << 2;
     if (c.a3 == 0u) {
-      return Outcome::Dropped;
+      return drawSlotless(handler);
     }
     c.sw(kFree, c.v0);
     c.sh(c.t8, c.a3);

@@ -1,7 +1,7 @@
 ---
 id: 73
 title: Distant detail
-status: in-progress
+status: done
 created: 2026-12-22
 ---
 
@@ -16,16 +16,13 @@ Asked for by the user (2026-12-19): a mod that keeps distant surfaces at full qu
 
 Off is the console's look.
 
-The tiles draw from a pool of 1850 packet slots shared by both buffers (`0x800BEDC0`), and lists of at most 618 near
-and 496 far objects, with 256 entering or leaving at a time. An empty pool drops polygons, so the reach is not a
-constant: it shrinks while few slots are free and grows back while many are.
+What the console's pools of packet slots and slot tables cannot hold is drawn from host memory (issue 0069), so the reach
+is the same in every room. The lists still hold at most 250 objects each; past that the farthest are left out.
 
 Built 2026-12-22 (`game/render/distant_detail.*`, "Distant detail" in the settings menu). On report 110130's state the
 wall stars, the bedspread and the book spine keep their detail. A walk in nine other levels (1, 3, 4, 6, 7, 9, 10, 12, 13)
 lost no polygon against the old build.
 
-Cost, on against off, with the same input (`PSXPORT_DEBUG=perf`, 2026-12-23): report 110130, where the reach is full,
-192.9 against 172.0 million instructions a logic frame over all threads (p50). Whole level walks 0 to 13 % more, level 1
-the most. `PSXPORT_DEBUG=ts2.detail` prints the reach and the free slots each frame.
-
-Still to do: the reach is 0 in crowded rooms, where the pool has no slots to spare (issue 0069).
+Cost (`PSXPORT_DEBUG=perf`, 2026-12-23): report 110130, 197.1 million instructions a logic frame over all threads (p50)
+against 172.0 with it off. `PSXPORT_DEBUG=ts2.detail` prints each frame's polygons without a slot and each list's objects
+without a table.

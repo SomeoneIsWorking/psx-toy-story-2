@@ -1,0 +1,91 @@
+#include "render/slotless_packets.h"
+
+#include "core.h"
+#include "emit_memory.h"
+#include "execution_exit.h"
+#include "facts/guest_facts.h"
+#include "frame/draw_replay.h"
+#include "frame/draw_section.h"
+#include "native_dispatch.h"
+#include "ordering_table.h"
+#include "runtime/session.h"
+
+#include <lucent/log.h>
+
+#include <ranges>
+
+namespace ts2 {
+namespace {
+
+// A packet's GP0 words follow its header.
+constexpr std::uint32_t wordAt(std::uint32_t offset) {
+  return offset / 4u - 1u;
+}
+
+} // namespace
+
+bool SlotlessPackets::add(const psx::present::EmitMemory &memory, const Polygon &polygon) {
+  if (!open_) {
+    return false;
+  }
+  // A trial of the walk, whose real run follows.
+  if (memory.hosted()) {
+    return true;
+  }
+  Gathered &out = gathered_.emplace_back();
+  const PacketShape shape = polygon.shape;
+  const PacketWords words = packetWords(memory, shape, polygon.descriptor, polygon.corners, polygon.level);
+  const std::uint32_t step = shape.textured ? 12u : 8u;
+  const std::uint32_t corners = shape.quad ? 4u : 3u;
+  for (std::uint32_t i = 0; i != corners; ++i) {
+    out.packet.store(wordAt(4u + i * step), words.colour[i]);
+    out.packet.storeVertex(wordAt(8u + i * step), polygon.xy[i]);
+    if (shape.textured) {
+      out.packet.store(wordAt(12u + i * step), words.texel[i]);
+    }
+  }
+  out.words = corners * (step / 4u);
+  // At the bucket's head: drawn before what is linked there now, and after what is linked there next.
+  const std::uint32_t chained = memory.mem_r32(polygon.head) & psx::gpu::kOtNextAddressMask;
+  out.after = chained == psx::gpu::kOtChainEnd || chained == psx::gpu::kOtChainEndZero;
+  out.node = out.after ? polygon.head : psx::gpu::guestAddressOf(chained);
+  out.site = polygon.site;
+  return true;
+}
+
+// Of two at one node the later is drawn first, as at a bucket's head.
+void SlotlessPackets::link(Core &core, std::uint32_t root) {
+  for (const Gathered &at : std::views::reverse(gathered_)) {
+    const psx::gpu::PacketView whole = at.packet.view();
+    const psx::gpu::PacketView packet{whole.words.first(at.words), whole.places.first(at.words)};
+    if (at.after) {
+      core.hostPackets.insertAfter(core, root, at.node, packet, at.site);
+    } else {
+      core.hostPackets.insertBefore(core, root, at.node, packet, at.site);
+    }
+  }
+}
+
+void SlotlessPackets::worldPass(Core *core) {
+  SlotlessPackets &self = session(*core).slotlessPackets;
+  const std::uint32_t root = core->mem_r32(facts::kDrawBuffer) + facts::kOrderingTableHead;
+  // A table built and never shown still holds what it was given.
+  const bool kept = !replaying(*core);
+  if (kept) {
+    core->hostPackets.discard(root);
+  }
+  session(*core).slotTables.begin(*core, kept);
+  self.gathered_.clear();
+  self.open_ = true;
+  psx::cpu::callOriginalToReturn(
+      *core, DrawSection::kWorldPass, psx::cpu::ExecutionBudget::currentTurn(*core), "world pass");
+  self.open_ = false;
+  self.link(*core, root);
+  lucent::debug("ts2.detail", "{} polygons without a slot", self.gathered_.size());
+}
+
+void SlotlessPackets::install(Core &core) {
+  psx::cpu::installNativeOverride(core, DrawSection::kWorldPass, "world-pass-slotless", &worldPass);
+}
+
+} // namespace ts2

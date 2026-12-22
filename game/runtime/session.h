@@ -17,6 +17,8 @@
 #include "overlay/overlay_images.h"
 #include "render/actor_incarnation.h"
 #include "render/distant_detail.h"
+#include "render/slot_tables.h"
+#include "render/slotless_packets.h"
 #include "runtime/title_state.h"
 #include "save/autosave.h"
 
@@ -41,6 +43,8 @@ public:
   FrameCut frameCut;
   ActorIncarnations actorIncarnations;
   DistantDetail distantDetail;
+  SlotlessPackets slotlessPackets;
+  SlotTables slotTables;
   SegmentEmitters segmentEmitters;
   ParticleSpawns particleSpawns;
   TitleState titleState;

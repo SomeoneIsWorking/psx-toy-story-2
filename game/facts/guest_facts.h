@@ -12,6 +12,8 @@ inline constexpr uint32_t kGraphicsBufferA = 0x801BBD28u;
 inline constexpr uint32_t kGraphicsBufferB = 0x801DD21Cu;
 inline constexpr uint32_t kOrderingTableOffset = 0x2B4u;
 inline constexpr uint32_t kOrderingTableBuckets = 0x57Cu;
+// The reversed table's head, which DrawOTag takes: its last bucket.
+inline constexpr uint32_t kOrderingTableHead = kOrderingTableOffset + (kOrderingTableBuckets - 1u) * 4u;
 inline constexpr uint32_t kPacketPoolOffset = 0x1924u;
 inline constexpr uint32_t kPacketPoolStride = kGraphicsBufferB - kGraphicsBufferA;
 

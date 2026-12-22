@@ -3,7 +3,6 @@
 #include "core.h"
 #include "execution_exit.h"
 #include "facts/guest_facts.h"
-#include "frame/draw_replay.h"
 #include "native_dispatch.h"
 #include "render/distant_detail.h"
 #include "runtime/session.h"
@@ -105,9 +104,8 @@ public:
   Lists(Core &core, std::uint32_t eye, double backdropDepth)
       : core_(core), backdropDepth_(backdropDepth),
         eye_{signedWord(core, eye), signedWord(core, eye + 4u), signedWord(core, eye + 8u)} {
-    const DistantDetail &detail = session(core).distantDetail;
     retail_ = {signedWord(core, kNearDistance), signedWord(core, kFarDistance)};
-    reach_ = {detail.reach(retail_.near), detail.reach(retail_.far)};
+    reach_ = {DistantDetail::reach(retail_.near), DistantDetail::reach(retail_.far)};
   }
 
   void test(std::uint32_t entry, const View &view) {
@@ -160,7 +158,11 @@ public:
         core_.mem_w32(kNearList + 4u * nearCount++, seen.entry);
       }
       // A skip hides an object that has since turned into the picture.
-      core_.mem_w8(core_.mem_r32(seen.entry + kGroup) + skips, 0);
+      const std::uint32_t group = core_.mem_r32(seen.entry + kGroup);
+      core_.mem_w8(group + skips, 0);
+      if (seen.extra) {
+        session(core_).slotTables.past(group);
+      }
     }
     core_.r[3] = farCount << 16;
     core_.r[2] = nearCount + core_.r[3];
@@ -217,9 +219,6 @@ double pictureAcross(Core &core) {
 }
 
 bool ownLists(Core &core) {
-  if (!replaying(core)) {
-    session(core).distantDetail.step(core);
-  }
   return ResidentWidescreenCull::active(core) || DistantDetail::enabled();
 }
 
@@ -276,8 +275,9 @@ void flaggedWalk(Core *core) {
 
 void drawObjects(Core *core) {
   const std::uint32_t retail = core->mem_r32(facts::kDepthLimit);
-  const std::int32_t reach = session(*core).distantDetail.reach(static_cast<std::int32_t>(retail));
-  core->mem_w32(facts::kDepthLimit, static_cast<std::uint32_t>(reach));
+  const auto distance = static_cast<std::int32_t>(retail);
+  session(*core).distantDetail.drawTo(distance);
+  core->mem_w32(facts::kDepthLimit, static_cast<std::uint32_t>(DistantDetail::reach(distance)));
   psx::cpu::callOriginalToReturn(*core, kDrawObjects, psx::cpu::ExecutionBudget::currentTurn(*core), "world objects");
   core->mem_w32(facts::kDepthLimit, retail);
 }

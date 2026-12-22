@@ -21,6 +21,8 @@
 #include "render/mesh_submitters.h"
 #include "render/ordering_tables.h"
 #include "render/panorama_backdrop.h"
+#include "render/slot_tables.h"
+#include "render/slotless_packets.h"
 #include "render/world_visibility.h"
 #include "runtime/session.h"
 #include "widescreen/guest_widescreen.h"
@@ -117,6 +119,8 @@ void Runtime::registerOverrides(Game &game) {
   DrawReplay::install(game.core);
   ResidentWidescreenCull::install(game.core);
   WorldVisibility::install(game.core);
+  SlotlessPackets::install(game.core);
+  SlotTables::install(game.core);
   ViewfinderFrame::install(game.core);
   StillPictureMargins::install(game.core);
   game.cardAutosave.setHostOnly(true);

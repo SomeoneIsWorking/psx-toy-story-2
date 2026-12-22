@@ -7,6 +7,8 @@
 #include "render/mesh_format.h"
 #include "render/mesh_scratch.h"
 #include "render/slot_packets.h"
+#include "render/slotless_packets.h"
+#include "runtime/session.h"
 
 #include <array>
 #include <cstdlib>
@@ -102,6 +104,9 @@ private:
   void newSlot(const Kind &kind, std::uint32_t s0, const std::array<std::uint32_t, 4> &corners, std::uint32_t slot);
   void link(const Kind &kind, std::uint32_t bucket, const std::array<psx::gte::ProjectedVertex, 4> &xy);
   void release(const Kind &kind);
+  std::uint32_t bucketHead(std::uint32_t bucket) const {
+    return m_.mem_r16(bucketOffsets_ + bucket) + call_.args[2];
+  }
 
   psx::cpu::Gte &gte() const {
     return m_.core().gte();
@@ -296,7 +301,19 @@ Outcome Walk::primitive(const Kind &kind, std::uint32_t s0, std::int32_t &count)
     r_.a3 = m_.mem_r16(r_.v0 - 2u);
     r_.v1 = r_.a3 << 2;
     if (r_.a3 == 0u) {
-      return Outcome::Dropped;
+      const SlotlessPackets::Polygon polygon{
+          .shape = shapeOf(kind),
+          .descriptor = s0,
+          .corners = corner,
+          .head = bucketHead(bucket),
+          .xy = xy,
+          .site = call_.drawer,
+      };
+      if (!session(m_.core()).slotlessPackets.add(m_, polygon)) {
+        return Outcome::Dropped;
+      }
+      nothingDrawn_ = 0;
+      return Outcome::Linked;
     }
     m_.mem_w32(kFree, r_.v0);
     m_.mem_w16(slotTable_, static_cast<std::uint16_t>(r_.a3));
@@ -318,8 +335,7 @@ void Walk::newSlot(const Kind &kind,
 
 void Walk::link(const Kind &kind, std::uint32_t bucket, const std::array<psx::gte::ProjectedVertex, 4> &xy) {
   const std::uint32_t packet = packets_ + (static_cast<std::uint32_t>(m_.mem_r16(slotTable_)) << 2);
-  const std::uint32_t head = m_.mem_r16(bucketOffsets_ + bucket) + call_.args[2];
-  linkPacket(m_, shapeOf(kind), packet, head, xy);
+  linkPacket(m_, shapeOf(kind), packet, bucketHead(bucket), xy);
 }
 
 } // namespace
