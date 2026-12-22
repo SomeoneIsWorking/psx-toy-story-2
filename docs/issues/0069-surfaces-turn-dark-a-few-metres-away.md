@@ -1,12 +1,12 @@
 ---
 id: 69
 title: Surfaces turn dark a few metres away
-status: resolved
+status: open
 symptom: walls and floors a short way off are flat and dark, and brighten in patches as the player walks up
 tags: render
 state_items: S009
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # 0069 — Surfaces turn dark a few metres away
@@ -22,7 +22,16 @@ cut off polygon by polygon at the limit.
 
 The feature that removes it is plan 0073.
 
-## Resolution (2026-12-22)
+## State (2026-12-23)
 
-`DistantDetail` (plan 0073) keeps the lit tiles over the coarse copy to the distance the console draws the copy. On the
-report's state the coarse seam in the skirting board is gone. With the setting off the console's look remains.
+`DistantDetail` (plan 0073) keeps the lit tiles over the coarse copy past the console's distances wherever the packet
+pool has room. On report 110130's state it reaches the full 3000, and walks in levels 1, 4, 6, 9 and 12 end between 2208
+and 3000, against the console's 1280 near and 1664 far.
+
+On this report's own state (20261219-105925) it does nothing: 48 of the pool's 1850 slots are free, so the reach stays at
+0 and the picture has the same polygons with the setting on and off. Levels 3, 7, 10 and 13 end at 0 too. An earlier
+entry here said the seam in the skirting board was gone because of it; that is withdrawn, as the seam is absent with the
+setting off as well.
+
+What is left: a pool with more slots, so crowded rooms get the reach. The pool is `0x800BEDC0`; its size is fixed in
+the executable.

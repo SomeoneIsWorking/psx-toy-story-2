@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <lucent/log.h>
 
 namespace ts2 {
 namespace {
@@ -22,6 +23,8 @@ const psx::game::TitleIntSetting kSetting{.id = "distant_detail",
 
 // The free slots from the cursor to the list's end, which a zero marks (0x800239F4 fills the list).
 constexpr std::uint32_t kFreeSlotCursor = 0x800A13C4u;
+constexpr std::uint32_t kNearDistance = 0x800A14E8u;
+constexpr std::uint32_t kFarDistance = 0x800A134Cu;
 constexpr std::uint32_t kFreeSlotsEnd = 0x800BEDC0u + 2u * 0x73Bu;
 
 // The depth limit 0x8002622C gives the coarse copies (kind bit 0x80).
@@ -61,6 +64,12 @@ void DistantDetail::step(Core &core) {
     reach_ += kStepOut;
   }
   reach_ = std::clamp(reach_, 0, kFarthest);
+  lucent::debug("ts2.detail",
+                "reach {} over near {} far {}, free slots {}",
+                reach_,
+                core.mem_r32(kNearDistance),
+                core.mem_r32(kFarDistance),
+                free);
 }
 
 std::int32_t DistantDetail::reach(std::int32_t retail) const {

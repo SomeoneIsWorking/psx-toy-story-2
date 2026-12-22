@@ -10,6 +10,8 @@ Play *Toy Story 2: Buzz Lightyear to the Rescue!* on your PC, from your own Play
 - **60 fps.** The original runs at 30; the frames in between are drawn from the game's own movement.
 - **Right-stick camera.**
 - **Sharper picture.** 3D is drawn at up to 8 times the original resolution.
+- **Distant detail.** Textures stay sharp at any distance, and surfaces keep their detail further out. It can be turned
+  off.
 - **Autosave between levels**, an option in place of the original's save question.
 - **No waiting for the disc.** The game's own loading waits are cut short.
 
@@ -21,8 +23,8 @@ A disc image of the game. No game files come with the download.
 |---|---|---|
 | Toy Story 2: Buzz Lightyear to the Rescue! | USA | `SLUS_008.93` |
 
-Other regions and revisions are refused. The current release reads `.chd` images only. The next one also reads
-`.bin`/`.cue`.
+Other regions and revisions are refused. The image can be a `.chd` or a `.bin`/`.cue`; v0.2.1 and older read `.chd`
+only.
 
 ## Play
 
@@ -57,13 +59,11 @@ Pictures at the original 4:3.
 
 ## Known problems
 
-In v0.2.1, the current release:
+In v0.3.0:
 
 - Nobody has confirmed a full playthrough of this version yet, so something later in the game may still break.
-- In widescreen, objects near the left and right edges can vanish or appear late, and the sides can go black for a
-  moment when the bars of a cutscene open or close.
 - Straight lines on large floors and walls can bend as the view moves.
-- The level title card has grey bars at its sides.
+- In crowded rooms, walls and floors a short way off can still turn dark and flat, as in the original.
 - The macOS version has not been tried on a real Mac.
 
 Press B in the game to save a report of what went wrong, or [open an

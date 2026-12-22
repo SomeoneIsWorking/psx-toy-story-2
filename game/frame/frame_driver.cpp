@@ -10,10 +10,16 @@
 namespace ts2 {
 
 void FrameDriver::stepFrame(Core &core, uint32_t frame) {
+  GpuPerf &perf = core.game->perf;
+  perf.frameBegin();
   warp_.applyArmed(frame);
   CoreFrameBoundary boundary(core, state_, replay_);
-  stepResidentFrame(boundary, frame);
+  {
+    const GpuPerf::PhaseScope logic(perf, GpuPerf::Phase::GameLogic);
+    stepResidentFrame(boundary, frame);
+  }
   replay_.endFrame();
+  perf.frameEnd();
 }
 
 bool FrameDriver::resumeLevel(Core &core) {

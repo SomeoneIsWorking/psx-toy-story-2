@@ -17,5 +17,5 @@ The margins of a still picture should be black.
 
 ## Resolution (2026-12-22)
 
-`StillPictureMargins` gives an effect-mode-1 picture a black clear colour in wide pictures. On the boot route the legal
-screen, the title and its menu have black sides (33,33,33 before). The level card is drawn another way: issue 0077.
+`StillPictureMargins` gives a still picture a black clear colour in wide pictures. On the boot route the legal
+screen, the title and its menu have black sides (33,33,33 before). The level card: issue 0077.
