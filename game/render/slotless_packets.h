@@ -18,6 +18,8 @@ namespace ts2 {
 // memory instead. The world pass gathers them and links them at its end.
 class SlotlessPackets {
 public:
+  using Packet = psx::gpu::PacketBuffer<12>;
+
   // The world pass 0x8002A070.
   static void install(Core &core);
 
@@ -30,12 +32,18 @@ public:
     std::array<psx::gte::ProjectedVertex, 4> xy{};
     std::uint32_t site = 0;
   };
+  // Inside the world pass, whose end links what it was given.
+  [[nodiscard]] bool open() const {
+    return open_;
+  }
   // False outside the world pass, where nothing links it.
   bool add(const psx::present::EmitMemory &memory, const Polygon &polygon);
+  // The first `words` of `packet` at the head of the bucket `head`; inside the world pass only.
+  void put(Core &core, const Packet &packet, std::uint32_t words, std::uint32_t head, std::uint32_t site);
 
 private:
   struct Gathered {
-    psx::gpu::PacketBuffer<12> packet;
+    Packet packet;
     std::uint32_t words = 0;
     std::uint32_t node = 0;
     bool after = false; // the bucket was the table's last and empty

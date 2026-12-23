@@ -59,6 +59,8 @@ Frame loop: owned. `stepResidentFrame` runs the resident loop `0x8007A9E8`'s upd
 | `WorldVisibility` | `game/render/world_visibility.*` | The world's two visibility lists `0x80020074` (by area) and `0x8001ECD4` (by flag), built with the shown picture's side planes and `DistantDetail`'s reach, and the depth limit `0x8002622C` draws to; at 4:3 with the detail off the guest's own bodies run |
 | `DistantDetail` | `game/render/distant_detail.*` | `PSXPORT_TS2_DISTANT_DETAIL`: how far the lit tiles are drawn, and from which depth a polygon takes no packet slot |
 | `SlotlessPackets` | `game/render/slotless_packets.*` | Overrides the world pass `0x8002A070`: polygons without a packet slot, gathered and linked as host packets in their bucket |
+| `HostSplit` | `game/render/host_split.*` | A near polygon split with slots in the title window when the pool has none; its pieces are host packets (issue 0078) |
+| `title_window` | `game/render/title_window.h` | What lies where in the expansion data window: the zero table, `HostSplit`'s free list and packets |
 | `SlotTables` | `game/render/slot_tables.*` | `0x80023C14` and the list merge `0x80027724`: which objects take a slot table from the pool, and the table of zeros the others borrow |
 | `MeshDrawers` | `game/render/mesh_drawers.*` | The one entry to the ported mesh bodies: plan, run |
 | `StaticMeshDrawer` | `game/render/static_mesh_drawer.*`, `static_mesh_plan.cpp`, `static_mesh_layout.h` | `0x800100E4`, positive-header meshes |

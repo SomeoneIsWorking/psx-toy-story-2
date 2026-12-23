@@ -1,7 +1,9 @@
 #include "render/split_engine.h"
 
 #include "render/slot_packets.h"
+#include "render/slotless_packets.h"
 #include "render/static_mesh_layout.h"
+#include "runtime/session.h"
 #include "widescreen/resident_widescreen.h"
 
 namespace ts2 {
@@ -56,6 +58,7 @@ void SplitEngine::leave() {
   c.s2 = c.lw(c.t9 + split_frame::kSaved + 12);
   c.s5 = c.lw(c.t9 + split_frame::kSaved + 16);
   c.s6 = c.lw(c.t9 + split_frame::kSaved + 20);
+  host_.reset();
 }
 
 void SplitEngine::release(std::uint32_t site) {
@@ -130,7 +133,12 @@ bool SplitEngine::settleChildren() {
   c.t2 = c.lhu(c.s0 + 4);
   c.t3 = c.lhu(c.s0 + 6);
   if (c.t0 == 0u || c.t1 == 0u || c.t2 == 0u || c.t3 == 0u) {
-    return false;
+    if (!HostSplit::available(c)) {
+      return false;
+    }
+    const std::uint32_t packet = c.a3;
+    host_.emplace(c).adopt(packet);
+    return settleChildren();
   }
   c.s2 = (c.t1 << 16) + c.t0;
   c.s5 = (c.t3 << 16) + c.t2;
@@ -266,6 +274,10 @@ void SplitEngine::releaseWhole(unsigned i) {
 // corners.
 void SplitEngine::link(ChildLink child, std::uint32_t command, std::span<const unsigned> corners) {
   MeshCpu &c = c_;
+  if (c.splitOnHost) {
+    drawPiece(child, command, corners);
+    return;
+  }
   const std::uint32_t packet = child.packet;
   c.at = child.bucket;
   c.t4 = command;
@@ -280,6 +292,20 @@ void SplitEngine::link(ChildLink child, std::uint32_t command, std::span<const u
   for (unsigned k = 0; k != corners.size(); ++k) {
     c.storeVertex(packet + f_.xy(k), c.loadVertex(c.t9 + points_[corners[k]].sxy));
   }
+}
+
+// The child as a host packet: its attributes as the split wrote them, its corners from the frame.
+void SplitEngine::drawPiece(ChildLink child, std::uint32_t command, std::span<const unsigned> corners) {
+  const std::uint32_t words = command >> 24;
+  SlotlessPackets::Packet packet;
+  for (std::uint32_t i = 0; i != words; ++i) {
+    packet.store(i, c_.lw(child.packet + 4u + 4u * i));
+  }
+  for (unsigned k = 0; k != corners.size(); ++k) {
+    packet.storeVertex(f_.xy(k) / 4u - 1u, c_.loadVertex(c_.t9 + points_[corners[k]].sxy));
+  }
+  Core &core = c_.memory().core();
+  session(core).slotlessPackets.put(core, packet, words, c_.lhu(child.bucket) + c_.a2, core.active_native_address);
 }
 
 void SplitEngine::releaseSpare() {

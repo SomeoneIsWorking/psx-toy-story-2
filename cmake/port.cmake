@@ -45,6 +45,7 @@ set(TOYSTORY2_RUNTIME_SOURCES
   game/render/mesh_culling.cpp
   game/render/mesh_drawers.cpp
   game/render/mesh_format.cpp
+  game/render/host_split.cpp
   game/render/mesh_subdividers.cpp
   game/render/mesh_submitters.cpp
   game/render/ordering_tables.cpp

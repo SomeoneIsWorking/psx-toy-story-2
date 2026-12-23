@@ -3,6 +3,7 @@
 #include "facts/guest_facts.h"
 #include "gte_registers.h"
 #include "render/distant_detail.h"
+#include "render/host_split.h"
 #include "render/mesh_cpu.h"
 #include "render/mesh_format.h"
 #include "render/mesh_subdividers.h"
@@ -13,6 +14,7 @@
 #include "render/static_mesh_layout.h"
 #include "runtime/session.h"
 
+#include <algorithm>
 #include <array>
 
 namespace ts2 {
@@ -102,6 +104,7 @@ private:
   Outcome cull(const Handler &handler);
   std::uint32_t textureLevel(const Handler &handler, std::uint32_t bucketOffset) const;
   Outcome drawSlotless(const Handler &handler);
+  bool splitSlotless(const Handler &handler, const std::array<std::uint32_t, 4> &corners);
   Outcome subdivideOrLink(const Handler &handler);
 
   const EmitMemory &m_;
@@ -440,7 +443,32 @@ std::uint32_t Walk::textureLevel(const Handler &handler, std::uint32_t bucketOff
   return c_.sgn(bucketOffset - kSubdivideNear) <= 0 ? 0u : (c_.sgn(bucketOffset - kSubdivideFar) <= 0 ? 1u : 2u);
 }
 
-// The primitive as a host packet, handing back a slot it held.
+// A slotless primitive near enough to be split, split from host memory. False when it is to be drawn whole.
+bool Walk::splitSlotless(const Handler &handler, const std::array<std::uint32_t, 4> &corners) {
+  MeshCpu &c = c_;
+  // An edge is split when its two depths sum to less than a1.
+  std::uint32_t nearest = std::min({c.gteRead(psx::gte::kSz1), c.gteRead(psx::gte::kSz2), c.gteRead(psx::gte::kSz3)});
+  if (handler.shape.quad) {
+    nearest = std::min(nearest, c.gteRead(psx::gte::kSz0));
+  }
+  if (c.sgn(nearest * 2u - c.a1) >= 0 || !HostSplit::available(c)) {
+    return false;
+  }
+  const std::uint32_t slot = c.t9;
+  {
+    const HostSplit host(c);
+    fillNewSlot(m_, handler.shape, c.s0, corners, {.index = HostSplit::kPolygonSlot, .packets = c.s3});
+    c.t3 = fillLeftover(handler.shape, corners);
+    c.sb(kLodChanged, 0);
+    c.t9 = kVertices;
+    c.ra = handler.sites.subdivide;
+    handler.subdivide(c);
+  }
+  c.t9 = slot;
+  return c.v0 != 0u;
+}
+
+// The primitive as host packets, handing back a slot it held.
 Walk::Outcome Walk::drawSlotless(const Handler &handler) {
   MeshCpu &c = c_;
   const PacketShape shape = handler.shape;
@@ -454,7 +482,7 @@ Walk::Outcome Walk::drawSlotless(const Handler &handler) {
       .xy = {c.screen(0), c.screen(1), c.screen(shape.quad ? 3u : 2u), c.screen(2)},
       .site = call_.drawer,
   };
-  if (!session(m_.core()).slotlessPackets.add(m_, polygon)) {
+  if (!splitSlotless(handler, polygon.corners) && !session(m_.core()).slotlessPackets.add(m_, polygon)) {
     return Outcome::Dropped;
   }
   c.sw(kDrawn, 0);

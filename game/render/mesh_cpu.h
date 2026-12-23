@@ -40,6 +40,8 @@ public:
 
   // Set when a path without a native body is reached; the registers and memory are then meaningless.
   bool unported = false;
+  // The splitters' slots are the title window's and their pieces go to host packets (HostSplit).
+  bool splitOnHost = false;
 
   const psx::present::EmitMemory &memory() const {
     return m_;

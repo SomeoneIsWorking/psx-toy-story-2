@@ -32,25 +32,32 @@ bool SlotlessPackets::add(const psx::present::EmitMemory &memory, const Polygon 
   if (memory.hosted()) {
     return true;
   }
-  Gathered &out = gathered_.emplace_back();
+  Packet packet;
   const PacketShape shape = polygon.shape;
   const PacketWords words = packetWords(memory, shape, polygon.descriptor, polygon.corners, polygon.level);
   const std::uint32_t step = shape.textured ? 12u : 8u;
   const std::uint32_t corners = shape.quad ? 4u : 3u;
   for (std::uint32_t i = 0; i != corners; ++i) {
-    out.packet.store(wordAt(4u + i * step), words.colour[i]);
-    out.packet.storeVertex(wordAt(8u + i * step), polygon.xy[i]);
+    packet.store(wordAt(4u + i * step), words.colour[i]);
+    packet.storeVertex(wordAt(8u + i * step), polygon.xy[i]);
     if (shape.textured) {
-      out.packet.store(wordAt(12u + i * step), words.texel[i]);
+      packet.store(wordAt(12u + i * step), words.texel[i]);
     }
   }
-  out.words = corners * (step / 4u);
-  // At the bucket's head: drawn before what is linked there now, and after what is linked there next.
-  const std::uint32_t chained = memory.mem_r32(polygon.head) & psx::gpu::kOtNextAddressMask;
-  out.after = chained == psx::gpu::kOtChainEnd || chained == psx::gpu::kOtChainEndZero;
-  out.node = out.after ? polygon.head : psx::gpu::guestAddressOf(chained);
-  out.site = polygon.site;
+  put(memory.core(), packet, corners * (step / 4u), polygon.head, polygon.site);
   return true;
+}
+
+void SlotlessPackets::put(
+    Core &core, const Packet &packet, std::uint32_t words, std::uint32_t head, std::uint32_t site) {
+  Gathered &out = gathered_.emplace_back();
+  out.packet = packet;
+  out.words = words;
+  // At the bucket's head: drawn before what is linked there now, and after what is linked there next.
+  const std::uint32_t chained = core.mem_r32(head) & psx::gpu::kOtNextAddressMask;
+  out.after = chained == psx::gpu::kOtChainEnd || chained == psx::gpu::kOtChainEndZero;
+  out.node = out.after ? head : psx::gpu::guestAddressOf(chained);
+  out.site = site;
 }
 
 // Of two at one node the later is drawn first, as at a bucket's head.

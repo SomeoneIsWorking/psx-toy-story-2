@@ -2,16 +2,19 @@
 
 #include "core.h"
 #include "execution_exit.h"
-#include "guest_memory_map.h"
 #include "native_dispatch.h"
 #include "render/mesh_draw_call.h"
 #include "render/static_mesh_drawer.h"
+#include "render/title_window.h"
 #include "runtime/session.h"
 
 #include <lucent/log.h>
 
 namespace ts2 {
 namespace {
+
+using title_window::kZeroTable;
+using title_window::kZeroTableBytes;
 
 constexpr std::uint32_t kTake = 0x80023C14u;  // (polygons, where the table's address goes)
 constexpr std::uint32_t kMerge = 0x80027724u; // (count, previous count, list, previous list)
@@ -30,10 +33,6 @@ constexpr std::uint32_t kEntryGroup = 0x10u;
 constexpr std::uint32_t kGroupInstance = 0x14u;
 constexpr std::uint32_t kGroupTables = 0x18u; // per buffer
 constexpr std::uint32_t kGroupPolygons = 0x20u;
-
-// The borrowed table, in the title data window: zeros, never written.
-constexpr std::uint32_t kZeroTableBytes = 0x4000u;
-constexpr std::uint32_t kZeroTable = psx::kKseg0Base | psx::kExpansion1PhysicalBase;
 
 // Whether 0x8002622C draws the entry through 0x800100E4 with a mesh its native body takes: that one draws without
 // slots.
@@ -188,7 +187,6 @@ void SlotTables::merge(Core *core) {
 }
 
 void SlotTables::install(Core &core) {
-  core.mapTitleData(kZeroTableBytes);
   psx::cpu::installNativeOverride(core, kTake, "slot-table-take", &take);
   psx::cpu::installNativeOverride(core, kMerge, "world-list-merge", &merge);
 }

@@ -3,11 +3,13 @@
 // fan of edge children.
 #pragma once
 
+#include "render/host_split.h"
 #include "render/mesh_cpu.h"
 #include "render/split_format.h"
 #include "render/split_layout.h"
 
 #include <array>
+#include <optional>
 #include <span>
 
 namespace ts2 {
@@ -59,8 +61,8 @@ protected:
   void leave();
   void release(std::uint32_t site);
 
-  // Gives the primitive its children: new ones off the free list, or those a past split left. False when the
-  // free list has none to give.
+  // Gives the primitive its children: new ones off the free list, or those a past split left; the title
+  // window's when the list has none to give. False when neither can.
   bool settleChildren();
   bool fan() const;
 
@@ -98,12 +100,14 @@ protected:
 
 private:
   void adoptChildren();
+  void drawPiece(ChildLink child, std::uint32_t command, std::span<const unsigned> corners);
   void swapLastCorners(std::uint32_t packet);
 
   std::span<const PointSlot> points_;
   unsigned corners_;
   unsigned fanBelow_;
   bool fan_ = false;
+  std::optional<HostSplit> host_;
 };
 
 } // namespace ts2
