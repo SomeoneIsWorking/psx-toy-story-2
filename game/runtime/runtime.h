@@ -29,9 +29,6 @@ public:
   bool analogPad() const override {
     return true;
   }
-  psx::input::CameraStickAxes cameraStickAxes() const override {
-    return psx::input::CameraStickAxes::Turn;
-  }
   std::optional<psx::gpu::PacketPoolExtent> packetPool(Core &core) const override;
   bool interpolates() const override {
     return true;
