@@ -5,6 +5,7 @@
 #include "facts/guest_facts.h"
 #include "native_dispatch.h"
 #include "render/distant_detail.h"
+#include "render/slot_tables.h"
 #include "runtime/session.h"
 #include "widescreen/resident_widescreen.h"
 
@@ -299,6 +300,7 @@ void drawObjects(Core *core) {
   const std::uint32_t retail = core->mem_r32(facts::kDepthLimit);
   const auto distance = static_cast<std::int32_t>(retail);
   session(*core).distantDetail.drawTo(distance);
+  const SlotTables::Reserve reserve(session(*core).slotTables);
   core->mem_w32(facts::kDepthLimit, static_cast<std::uint32_t>(DistantDetail::reach(distance)));
   psx::cpu::callOriginalToReturn(*core, kDrawObjects, psx::cpu::ExecutionBudget::currentTurn(*core), "world objects");
   core->mem_w32(facts::kDepthLimit, retail);

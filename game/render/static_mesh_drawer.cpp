@@ -563,7 +563,7 @@ Walk::Outcome Walk::place(const Handler &handler) {
     c.a3 = c.lhu(c.v0 - 2u);
     c.t9 = c.lw(kAltPackets);
     c.v1 = c.a3 << 2;
-    if (c.a3 == 0u) {
+    if (c.a3 == 0u || SlotTables::reserved(m_, c.v0 - 2u)) {
       return drawSlotless(handler);
     }
     c.sw(kFree, c.v0);

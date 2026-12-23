@@ -28,6 +28,11 @@ constexpr std::uint32_t kBlockHeader = 8u;
 // The objects of the second, nearer world pass (0x80026D34) have drawers of their own.
 constexpr std::uint32_t kSecondPrevious = 0x800C26C8u;
 
+// The free slots are the halfwords from a cursor up to a zero, at the latest the list's last halfword.
+constexpr std::uint32_t kFreeSlotsEnd = 0x800BFC34u;
+// The nearer list holds up to 300 slots in the rooms measured (Andy's House).
+constexpr std::uint32_t kReserve = 400u;
+
 constexpr std::uint32_t kEntryKind = 0xEu;
 constexpr std::uint32_t kEntryGroup = 0x10u;
 constexpr std::uint32_t kGroupInstance = 0x14u;
@@ -87,6 +92,15 @@ std::uint32_t tableAt(Core &core, std::uint32_t group) {
 bool SlotTables::borrowed(Core &core) {
   const std::uint32_t table = core.mem_r32(kInstanceSlotTable);
   return table >= kZeroTable && table < kZeroTable + kZeroTableBytes;
+}
+
+bool SlotTables::reserved(const psx::present::EmitMemory &memory, std::uint32_t cursor) {
+  // A trial of a draw holds only what the draw may use up.
+  if (memory.hosted() || !session(memory.core()).slotTables.reserving_) {
+    return false;
+  }
+  const std::uint32_t last = cursor + 2u * kReserve;
+  return last >= kFreeSlotsEnd || memory.mem_r16(last) == 0u;
 }
 
 void SlotTables::begin(Core &core, bool kept) {
@@ -183,7 +197,13 @@ void SlotTables::merge(Core *core) {
   psx::cpu::callOriginalToReturn(*core, kMerge, psx::cpu::ExecutionBudget::currentTurn(*core), "world list merge");
   if (drawnHere) {
     self.lend(*core, list);
+    return;
   }
+  std::uint32_t undrawn = 0;
+  for (std::uint32_t i = 0; i != list.count; ++i) {
+    undrawn += core->mem_r32(tableAt(*core, core->mem_r32(core->mem_r32(list.entries + 4u * i) + kEntryGroup))) == 0u;
+  }
+  lucent::debug("ts2.detail", "nearer list: {} objects, {} not drawn", list.count, undrawn);
 }
 
 void SlotTables::install(Core &core) {

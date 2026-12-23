@@ -1,6 +1,7 @@
 #include "render/split_engine.h"
 
 #include "render/slot_packets.h"
+#include "render/slot_tables.h"
 #include "render/slotless_packets.h"
 #include "render/static_mesh_layout.h"
 #include "runtime/session.h"
@@ -132,7 +133,8 @@ bool SplitEngine::settleChildren() {
   c.t1 = c.lhu(c.s0 + 2);
   c.t2 = c.lhu(c.s0 + 4);
   c.t3 = c.lhu(c.s0 + 6);
-  if (c.t0 == 0u || c.t1 == 0u || c.t2 == 0u || c.t3 == 0u) {
+  const bool none = c.t0 == 0u || c.t1 == 0u || c.t2 == 0u || c.t3 == 0u;
+  if (none || SlotTables::reserved(c.memory(), c.s0)) {
     if (!HostSplit::available(c)) {
       return false;
     }
