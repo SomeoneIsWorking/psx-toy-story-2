@@ -21,12 +21,12 @@ Play *Toy Story 2: Buzz Lightyear to the Rescue!* on your PC, from your own Play
 
 A disc image of the game. No game files come with the download.
 
-| Game | Version | Disc |
-|---|---|---|
-| Toy Story 2: Buzz Lightyear to the Rescue! | USA | `SLUS_008.93` |
+| Game | Version | Disc | CRC32 |
+|---|---|---|---|
+| Toy Story 2: Buzz Lightyear to the Rescue! | USA | `SLUS_008.93` | `5942DB1F` |
 
 Other regions and revisions are refused. The image can be a `.chd` or a `.bin`/`.cue`; v0.2.1 and older read `.chd`
-only.
+only. The CRC32 is that of the disc's raw data track, the `.bin` file; a `.chd` file has a different one.
 
 ## Play
 
