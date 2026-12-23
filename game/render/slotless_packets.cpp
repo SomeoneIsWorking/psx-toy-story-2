@@ -88,6 +88,7 @@ void SlotlessPackets::worldPass(Core *core) {
       *core, DrawSection::kWorldPass, psx::cpu::ExecutionBudget::currentTurn(*core), "world pass");
   self.open_ = false;
   self.link(*core, root);
+  session(*core).hudSides.place(*core, root);
   lucent::debug("ts2.detail", "{} polygons without a slot", self.gathered_.size());
 }
 

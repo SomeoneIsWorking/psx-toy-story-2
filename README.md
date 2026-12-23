@@ -6,7 +6,8 @@ Play *Toy Story 2: Buzz Lightyear to the Rescue!* on your PC, from your own Play
 
 ## What the port adds
 
-- **Widescreen.** The view is wider and shows more of the level. Nothing is stretched.
+- **Widescreen.** The view is wider and shows more of the level. Nothing is stretched, and
+  lives, coins and gauges stand at the sides of the wide picture.
 - **60 fps.** The original runs at 30; the frames in between are drawn from the game's own movement.
 - **Right-stick camera**, which can be inverted.
 - **Sharper picture.** 3D is drawn at up to 8 times the original resolution.
@@ -61,7 +62,7 @@ Pictures at the original 4:3.
 
 ## Known problems
 
-In v0.3.2:
+In v0.3.3, the current release:
 
 - Nobody has confirmed a full playthrough of this version yet, so something later in the game may still break.
 - Straight lines on large floors and walls can bend as the view moves.

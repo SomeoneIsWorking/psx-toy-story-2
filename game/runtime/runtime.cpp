@@ -19,6 +19,7 @@
 #include "render/distant_detail.h"
 #include "render/glow_probe.h"
 #include "render/host_split.h"
+#include "render/hud_sides.h"
 #include "render/mesh_submitters.h"
 #include "render/ordering_tables.h"
 #include "render/panorama_backdrop.h"
@@ -126,6 +127,7 @@ void Runtime::registerOverrides(Game &game) {
   HostSplit::install(game.core);
   SlotlessPackets::install(game.core);
   SlotTables::install(game.core);
+  HudSides::install(game.core);
   ViewfinderFrame::install(game.core);
   StillPictureMargins::install(game.core);
   game.cardAutosave.setHostOnly(true);
