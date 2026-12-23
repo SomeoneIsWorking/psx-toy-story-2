@@ -8,7 +8,7 @@ Play *Toy Story 2: Buzz Lightyear to the Rescue!* on your PC, from your own Play
 
 - **Widescreen.** The view is wider and shows more of the level. Nothing is stretched.
 - **60 fps.** The original runs at 30; the frames in between are drawn from the game's own movement.
-- **Right-stick camera.**
+- **Right-stick camera**, which can be inverted.
 - **Sharper picture.** 3D is drawn at up to 8 times the original resolution.
 - **Distant detail.** Textures stay sharp at any distance, and surfaces keep their detail further out. It can be turned
   off.

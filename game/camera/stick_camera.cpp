@@ -1,5 +1,6 @@
 #include "camera/stick_camera.h"
 
+#include "camera_stick.h"
 #include "core.h"
 #include "enhancement_gate.h"
 #include "frame/draw_replay.h"
@@ -77,14 +78,15 @@ bool StickCamera::take(Core &core) {
     held_ = false;
     carry_ = 0;
   }
-  const std::int32_t x = PadOwner::rightStickX(core);
+  const auto x = static_cast<std::int32_t>(
+      psx::input::cameraLookFrom({.x = static_cast<double>(PadOwner::rightStickX(core)), .y = 0.0}).x);
   const std::int32_t strength = (x * x) >> kStrengthShift;
   if (handedBack || strength < kStrengthMin) {
     return held_;
   }
   held_ = true;
   level_ = level;
-  // Stick right turns like L2.
+  // The rising yaw, L2's turn, looks right.
   const std::int32_t sign = x > 0 ? 1 : -1;
   if ((core.mem_r32(kTurnBlocks) & (sign > 0 ? 9u : 10u)) != 0 && moving(core)) {
     return true;

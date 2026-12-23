@@ -27,7 +27,7 @@ with no row runs on the framework alone.
 | 1 | psxport F-INPUT.1 | `game/runtime/runtime.cpp:Runtime::deliverPad` — `StockPadBuffers` at `0x800CF8A0`/`0x800CF8C8` |
 | 2 | psxport F-INPUT.1 | `game/input/pad_owner.cpp:PadOwner::decode` — the guest's decode `0x8003AC58`, active-low, release `0xFF` |
 | 3 | psxport F-INPUT.2 | `game/input/recording_phase.cpp:InputPhase::of` — the title screen's 30-field Start lockout keyed by screen |
-| 4 | psxport F-INPUT.1 | `game/camera/stick_camera.cpp:StickCamera::update` — the analog packet's right stick (`PadOwner::rightStickX`) turns the follow camera's orbit yaw through `0x80067440`'s Passive L2/R2 turn |
+| 4 | psxport F-INPUT.1 | `game/camera/stick_camera.cpp:StickCamera::update` — the analog packet's right stick (`PadOwner::rightStickX`) turns the follow camera's orbit yaw through `0x80067440`'s Passive L2/R2 turn; right looks right, which is L2's turn, unless inverted (psxport plan 0271) |
 
 ## F-CD
 
