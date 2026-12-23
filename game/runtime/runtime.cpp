@@ -51,14 +51,15 @@ constexpr psx::gpu::GuestPacketPoolWindows kPacketPool{
 constexpr psx::game::HostIdentity kHostIdentity{.userDataName = "toystory2"};
 
 // Stock libcd from 0x80091108 to 0x80093C50. CdReadyCallback lives at 0x800A0808 and the guest's INT1
-// service delivers it with libcd's data-ready code; a synchronous CdRead is polled through CdReadSync.
+// service delivers it with libcd's data-ready code; a synchronous CdRead is polled through CdReadSync. CdGetSector
+// 0x80091108 stays the guest's: the music callback 0x80082A80 looks in the sector the drive announced for the mark
+// that ends the track (0081).
 constexpr psx::cd::StockLibcd::Entries kLibcd{
     .read = 0x80093AF0u,
     .readSync = 0x80093BF4u,
     .command = 0x80091DE4u,
     .sync = 0x80091898u,
     .searchFile = 0x80092AE8u,
-    .getSector = 0x80091108u,
 };
 constexpr psx::cd::StockCommandWorkArea kLibcdWorkArea{
     .lastPositionAddress = 0x800A0820u,

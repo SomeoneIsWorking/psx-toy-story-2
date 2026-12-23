@@ -6,37 +6,43 @@
 #include "game.h"
 #include "native_dispatch.h"
 
+#include <algorithm>
 #include <cstdint>
 
 namespace ts2 {
 namespace {
 
-// Per-object visibility cull, called with the literal console frame (0, 0x200, 0, 0xf0) at 0x80029AAC and
-// recursing with the parent's box. Its flag (DAT_800a8860) is read only by the mesh-submission passes.
+// The walk through the openings between areas, called with the literal console frame (0, 0x200, 0, 0xf0) at 0x80029AAC
+// and recursing with the box it stored for the area it enters. It keeps the part of an opening's box inside its frame.
 constexpr std::uint32_t kObjectCullLeaf = 0x80027AF0u;
+constexpr std::uint32_t kCullLeft = 5; // $a1
+constexpr std::uint32_t kCullRight = 6;
 
-// The leaf clamps its stored box to column 0x200 (`slti $v0,$v0,0x200` at 0x800280D4) and boxes are
-// conservative, so a canvas-sized window would drop room objects whose faces are on screen.
-constexpr std::int32_t kCullWindowLeft = -32768;
-constexpr std::int32_t kCullWindowRight = 32767;
-
-// The mesh submitter publishes the box stored by the cull leaf, already clamped to column 512, and drops mesh
-// records outside it; widening the cull rectangle alone does not change the frame.
+// The mesh submitter publishes an area's box here and drops mesh records outside it.
 constexpr std::uint32_t kScreenRectPublisherLeaf = 0x80010000u;
-constexpr std::int32_t kScreenRectLeft = -4096;
-constexpr std::int32_t kScreenRectRight = 4096;
+constexpr std::uint32_t kPublishedLeft = 4; // $a0
+constexpr std::uint32_t kPublishedRight = 5;
 
 // The retail screen width the subdividers test against (`sltiu ...,0x200`).
 constexpr std::int32_t kRetailColumns = 512;
+// 0x80029614 takes a box within this many columns of the frame as the frame.
+constexpr std::int32_t kFrameSlack = 2;
+
+void widenColumns(Core &core, std::uint32_t left, std::uint32_t right) {
+  const ScreenColumns wide = ResidentWidescreenCull::widened(
+      core, {.left = static_cast<std::int32_t>(core.r[left]), .right = static_cast<std::int32_t>(core.r[right])});
+  core.r[left] = static_cast<std::uint32_t>(wide.left);
+  core.r[right] = static_cast<std::uint32_t>(wide.right);
+}
 
 void objectCullOverride(Core *core) {
-  ResidentWidescreenCull::widenCullRect(*core);
+  widenColumns(*core, kCullLeft, kCullRight);
   psx::cpu::callOriginalToReturn(
       *core, kObjectCullLeaf, psx::cpu::ExecutionBudget::currentTurn(*core), "object visibility cull original");
 }
 
 void screenRectPublisherOverride(Core *core) {
-  ResidentWidescreenCull::widenScreenRect(*core);
+  widenColumns(*core, kPublishedLeft, kPublishedRight);
   psx::cpu::callOriginalToReturn(
       *core, kScreenRectPublisherLeaf, psx::cpu::ExecutionBudget::currentTurn(*core), "screen rect publisher original");
 }
@@ -57,22 +63,20 @@ ScreenColumns ResidentWidescreenCull::drawnColumns(const Core &core) {
   return {.left = -margin, .right = kRetailColumns + margin};
 }
 
-void ResidentWidescreenCull::widenCullRect(Core &core) {
+ScreenColumns ResidentWidescreenCull::widened(const Core &core, ScreenColumns box) {
   if (!active(core)) {
-    return;
+    return box;
   }
-  // $a1/$a2 = left/right edge; the window only ever grows.
-  core.r[5] = static_cast<std::uint32_t>(kCullWindowLeft);
-  core.r[6] = static_cast<std::uint32_t>(kCullWindowRight);
-}
-
-void ResidentWidescreenCull::widenScreenRect(Core &core) {
-  if (!active(core)) {
-    return;
+  const ScreenColumns drawn = drawnColumns(core);
+  // A shaking picture moves the whole frame.
+  const bool frame = box.right - box.left >= kRetailColumns;
+  if (frame || box.left <= kFrameSlack) {
+    box.left = std::min(box.left, drawn.left);
   }
-  // $a0/$a1 = left/right edge of the published rectangle; the window only ever grows.
-  core.r[4] = static_cast<std::uint32_t>(kScreenRectLeft);
-  core.r[5] = static_cast<std::uint32_t>(kScreenRectRight);
+  if (frame || box.right >= kRetailColumns - kFrameSlack) {
+    box.right = std::max(box.right, drawn.right);
+  }
+  return box;
 }
 
 } // namespace ts2

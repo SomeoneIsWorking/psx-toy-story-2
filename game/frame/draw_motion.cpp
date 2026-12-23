@@ -85,6 +85,11 @@ constexpr std::uint32_t kPartBytes = 0x6Cu;
 constexpr std::uint32_t kPartCount = 160u;
 constexpr std::uint32_t kModelFirstPart = 4u;
 constexpr std::uint32_t kModelPartsEnd = 6u;
+// A part drawn through a scale has +0x1E set and its x scale, 4096 for whole, in s16 +0x18. The animations fold a part
+// away by a scale of 4: Buzz's four wing parts, which open at full size in one step from another place.
+constexpr std::uint32_t kPartScaled = 0x1Eu;
+constexpr std::uint32_t kPartScale = 0x18u;
+constexpr std::int32_t kFoldedScale = 64;
 constexpr std::array kPartFields{
     MotionField{.offset = 0x00},
     MotionField{.offset = 0x04},
@@ -136,6 +141,10 @@ constexpr std::array kRainFields{
 };
 // A respawn sets a new floor; a drop keeps its own while it falls.
 constexpr std::array kRainKeys{MotionKey{.offset = kRainFloor}};
+
+bool folded(Core &core, std::uint32_t part) {
+  return core.mem_r8(part + kPartScaled) != 0u && core.mem_r16s(part + kPartScale) < kFoldedScale;
+}
 
 std::uint32_t half(std::uint32_t word, unsigned shift) {
   return (word >> shift) & 0xFFFFu;
@@ -236,7 +245,10 @@ void PartLiveness::sample(Core &core) {
     const auto first = static_cast<std::uint32_t>(core.mem_r16s(entry + kModelFirstPart));
     const auto end = static_cast<std::uint32_t>(core.mem_r16s(entry + kModelPartsEnd));
     for (std::uint32_t part = first; part < end && part < kPartCount; ++part) {
-      posed_.emplace(kParts + part * kPartBytes, owner);
+      const std::uint32_t record = kParts + part * kPartBytes;
+      if (!folded(core, record)) {
+        posed_.emplace(record, owner);
+      }
     }
   }
 }

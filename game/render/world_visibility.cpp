@@ -28,12 +28,13 @@ constexpr std::uint32_t kNearList = 0x800BB4D8u;
 constexpr std::uint32_t kFarList = 0x800C0AB0u;
 constexpr std::uint32_t kBuffer = 0x800A11E0u;
 
-// The areas: byte +0 seen, byte +3 nonzero when seen through the rectangle at +4, bytes of entries +0x10, and for the
-// rectangle its slopes +0xC, +0xE (1/0x4000) and view matrix +0x14.
+// The areas: byte +0 seen, byte +3 nonzero when seen through the box at +4 (s16 left, top, right, bottom), bytes of
+// entries +0x10.
 constexpr std::uint32_t kAreas = 0x800A8860u;
 constexpr std::uint32_t kAreaCount = 0x800A1590u;
 constexpr std::uint32_t kAreaBytes = 0x34u;
-constexpr std::int32_t kConsoleRight = 0x1FF;
+// The box's edges are whole columns and rows of vertices the GTE rounded.
+constexpr std::int32_t kBoxSlack = 2;
 // 0x8001ECD4's objects: a bit each, first the top one, in the buffer's 0x100 bytes.
 constexpr std::uint32_t kSeenBits = 0x800B14A8u;
 
@@ -51,15 +52,22 @@ constexpr std::size_t kListLimit = 250;
 
 constexpr double kOne = 4096.0;
 constexpr double kConsoleHalfWidth = 256.0;
+constexpr double kConsoleHalfHeight = 120.0;
 constexpr double kConsoleRise = 0.75; // the view's height for its width
 
 using Matrix = std::array<std::uint32_t, 5>;
 
-// A view's side planes: |x| <= across * z and |y| <= rise * z, a sphere passing when any of it does.
+// A view's side planes, as slopes against z; a sphere passes when any of it does.
+struct Sides {
+  double left = -1.0;
+  double right = 1.0;
+  double top = -kConsoleRise;
+  double bottom = kConsoleRise;
+};
+
 struct View {
   std::array<std::array<double, 3>, 3> rows{};
-  double across = 1.0;
-  double rise = kConsoleRise;
+  Sides sides;
 };
 
 struct Reach {
@@ -86,8 +94,8 @@ Matrix readMatrix(Core &core, std::uint32_t at) {
   return words;
 }
 
-View viewOf(const Matrix &words, double across, double rise) {
-  View view{.across = across, .rise = rise};
+View viewOf(const Matrix &words, const Sides &sides) {
+  View view{.sides = sides};
   for (std::size_t i = 0; i != 9; ++i) {
     view.rows[i / 3][i % 3] = static_cast<std::int16_t>(words[i / 2] >> (16 * (i % 2))) / kOne;
   }
@@ -122,8 +130,8 @@ public:
     const std::int64_t r = radius >> 4;
     const std::int64_t distance = dx * dx - r * r + dz * dz;
     const std::array<double, 3> at = turned(view, from);
-    if (at[2] + radius <= 0.0 || !inside(at[0], at[2], view.across, radius) ||
-        !inside(at[1], at[2], view.rise, radius)) {
+    if (at[2] + radius <= 0.0 || !inside(at[0], at[2], view.sides.left, view.sides.right, radius) ||
+        !inside(at[1], at[2], view.sides.top, view.sides.bottom, radius)) {
       return;
     }
     const auto within = [&](std::int32_t range, std::int32_t depth) {
@@ -178,8 +186,9 @@ private:
     }
     return at;
   }
-  static bool inside(double side, double depth, double slope, std::int32_t radius) {
-    return std::abs(side) <= slope * depth + radius * std::sqrt(1.0 + slope * slope);
+  static bool inside(double side, double depth, double low, double high, std::int32_t radius) {
+    return side >= low * depth - radius * std::sqrt(1.0 + low * low) &&
+           side <= high * depth + radius * std::sqrt(1.0 + high * high);
   }
 
   // Drops the farthest of the extra objects past what the merge holds.
@@ -213,9 +222,26 @@ private:
   std::vector<Seen> seen_;
 };
 
-double pictureAcross(Core &core) {
+double slopeOf(std::int32_t column) {
+  return (column - kConsoleHalfWidth) / kConsoleHalfWidth;
+}
+
+Sides pictureSides(Core &core) {
   const ScreenColumns columns = ResidentWidescreenCull::drawnColumns(core);
-  return (columns.right - columns.left) / (2.0 * kConsoleHalfWidth);
+  return {.left = slopeOf(columns.left), .right = slopeOf(columns.right)};
+}
+
+// The box of an area seen through an opening.
+Sides boxSides(Core &core, std::uint32_t box) {
+  const ScreenColumns columns =
+      ResidentWidescreenCull::widened(core, {.left = core.mem_r16s(box), .right = core.mem_r16s(box + 4u)});
+  const auto rise = [](std::int32_t row) {
+    return (row - kConsoleHalfHeight) / kConsoleHalfHeight * kConsoleRise;
+  };
+  return {.left = slopeOf(columns.left - kBoxSlack),
+          .right = slopeOf(columns.right + kBoxSlack),
+          .top = rise(core.mem_r16s(box + 2u) - kBoxSlack),
+          .bottom = rise(core.mem_r16s(box + 6u) + kBoxSlack)};
 }
 
 bool ownLists(Core &core) {
@@ -229,8 +255,7 @@ void areaWalk(Core *core) {
         *core, kAreaWalk, psx::cpu::ExecutionBudget::currentTurn(*core), "world visibility by area");
     return;
   }
-  const double across = pictureAcross(*core);
-  const View whole = viewOf(readMatrix(*core, core->r[5]), across, kConsoleRise);
+  const View whole = viewOf(readMatrix(*core, core->r[5]), pictureSides(*core));
   Lists lists(*core, core->r[6], kBackdropDepth);
   std::uint32_t entry = core->r[4];
   const std::int32_t areas = signedWord(*core, kAreaCount);
@@ -238,13 +263,10 @@ void areaWalk(Core *core) {
     const std::uint32_t area = kAreas + static_cast<std::uint32_t>(i) * kAreaBytes;
     const std::uint32_t end = entry + static_cast<std::uint32_t>(core->mem_r16s(area + 0x10u));
     if (core->mem_r16(area) != 0) {
-      // A rectangle cut off at the console's edge goes on into the margin.
-      const bool cut = core->mem_r16s(area + 4u) <= 0 || core->mem_r16s(area + 8u) >= kConsoleRight;
-      const bool wholeView = core->mem_r8(area + 3u) == 0 || (ResidentWidescreenCull::active(*core) && cut);
-      const View view = wholeView ? whole
-                                  : viewOf(readMatrix(*core, area + 0x14u),
-                                           (core->mem_r16(area + 0xCu) >> 2) / kOne,
-                                           (core->mem_r16(area + 0xEu) >> 2) / kOne);
+      View view = whole;
+      if (core->mem_r8(area + 3u) != 0) {
+        view.sides = boxSides(*core, area + 4u);
+      }
       for (; entry + kEntryBytes <= end; entry += kEntryBytes) {
         lists.test(entry, view);
       }
@@ -261,7 +283,7 @@ void flaggedWalk(Core *core) {
         *core, kFlaggedWalk, psx::cpu::ExecutionBudget::currentTurn(*core), "world visibility by flag");
     return;
   }
-  const View view = viewOf(readMatrix(*core, core->r[5]), pictureAcross(*core), kConsoleRise);
+  const View view = viewOf(readMatrix(*core, core->r[5]), pictureSides(*core));
   Lists lists(*core, core->r[6], std::numeric_limits<double>::infinity());
   const std::uint32_t bits = kSeenBits + (core->mem_r32(kBuffer) << 8);
   std::uint32_t entry = core->r[4];

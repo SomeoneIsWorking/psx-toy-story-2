@@ -61,7 +61,7 @@ public:
 };
 
 // The part records the update posed: those of a model the draw list draws once, for an actor with no animation
-// for 0x800426E0 to pose in the draw, while the same actor in the same life poses them.
+// for 0x800426E0 to pose in the draw, while the same actor in the same life poses them. A part folded away by its scale is not live, so the one that opens is not blended from where it was folded.
 class PartLiveness final : public psx::present::MotionLiveness {
 public:
   void sample(Core &core) override;
