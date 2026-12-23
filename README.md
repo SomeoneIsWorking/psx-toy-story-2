@@ -62,7 +62,7 @@ Pictures at the original 4:3.
 
 ## Known problems
 
-In v0.3.3, the current release:
+In v0.3.4, the current release:
 
 - Nobody has confirmed a full playthrough of this version yet, so something later in the game may still break.
 - Straight lines on large floors and walls can bend as the view moves.
