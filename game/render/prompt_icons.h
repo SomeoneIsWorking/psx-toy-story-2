@@ -25,8 +25,14 @@ private:
     std::uint8_t font = 0;
   };
 
-  // A picture inside the sprite whose corner is at (`u`, `v`) with `clut`, on page `tpage`.
-  void add(std::uint16_t tpage, std::uint16_t clut, std::uint8_t u, std::uint8_t v, psx::present::OutlineGlyph glyph);
+  // A picture inside the sprite whose corner is at (`u`, `v`) with `clut`, on page `tpage`, drawn with
+  // `columns` display columns a texel.
+  void add(std::uint16_t tpage,
+           std::uint16_t clut,
+           std::uint8_t u,
+           std::uint8_t v,
+           double columns,
+           psx::present::OutlineGlyph glyph);
 
   Core *core_ = nullptr;
   std::vector<Icon> icons_;

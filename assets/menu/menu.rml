@@ -16,7 +16,7 @@
 				<select-button open="sound" help="How loud the music and the sound effects are."><key>Sound</key></select-button>
 				<select-button open="camera" help="How the camera follows Buzz, and how you turn it."><key>Camera</key></select-button>
 				<select-button open="controls" help="Keys, controller buttons and touch controls."><key>Controls</key></select-button>
-				<select-button open="saves" help="Go back to one of the last automatic saves."><key>Saves</key></select-button>
+				<select-button open="saves" help="Quick saves, and the last automatic saves."><key>Saves</key></select-button>
 				<select-button open="more" help="Debug tools, updates and about this build."><key>More</key></select-button>
 				<select-button action="close" help="Back to the game."><key>Return</key></select-button>
 				<select-button action="quit" help="Closes the game. Anything since the last save is lost."><key>Quit game</key></select-button>
@@ -64,6 +64,10 @@
 			</pane>
 
 			<pane id="saves" title="Saves" class="list">
+				<select-button action="quick_save" help="Keeps this moment of the level, apart from the game's own saves."><key>Quick save</key></select-button>
+				<select-button action="quick_load" help="Goes back to the quick save."><key>Quick load</key></select-button>
+				<select-button action="quick_load_older" help="Goes back to the quick save before the newest one."><key>Older quick save</key></select-button>
+				<select-button action="quick_load_undo" help="Goes back to the moment before the last quick load."><key>Undo quick load</key></select-button>
 				<select-button action="restore_autosave_1" help="Loads the automatic save before the newest one."><key>Last backup</key></select-button>
 				<select-button action="restore_autosave_2" help="Loads the automatic save two before the newest one."><key>Older backup</key></select-button>
 				<select-button action="restore_autosave_3" help="Loads the oldest automatic save that is kept."><key>Oldest backup</key></select-button>

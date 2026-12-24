@@ -28,8 +28,16 @@ void FrameDriver::stepFrame(Core &core, uint32_t frame) {
   perf.frameEnd();
 }
 
+bool FrameDriver::inLevel(Core &core) {
+  return state_.outerLoop().phase == OuterLoopPhase::resident && levelRuns(core);
+}
+
+bool FrameDriver::levelRuns(Core &core) {
+  return session(core).overlays.levelLoaded(core) && CoreFrameBoundary(core, state_, replay_).residentActive();
+}
+
 bool FrameDriver::resumeLevel(Core &core) {
-  if (!session(core).overlays.levelLoaded(core) || !CoreFrameBoundary(core, state_, replay_).residentActive()) {
+  if (!levelRuns(core)) {
     return false;
   }
   state_.fieldCall().giveUp();

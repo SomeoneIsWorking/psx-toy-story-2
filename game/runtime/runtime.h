@@ -56,6 +56,10 @@ public:
   bool autosaves() const override {
     return true;
   }
+  bool quickSaves() const override {
+    return true;
+  }
+  bool quickSaveReady(Core &core) const override;
   std::span<const psx::game::TitleIntSetting> titleIntSettings() const override;
   const psx::game::TitleDebugMenu &debugMenu() const override {
     return debugMenu_;

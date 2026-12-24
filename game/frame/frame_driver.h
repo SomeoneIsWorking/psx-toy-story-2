@@ -28,10 +28,15 @@ public:
     return replay_;
   }
 
+  // In a level's loop, where a machine state saved now resumes.
+  [[nodiscard]] bool inLevel(Core &core);
   // A loaded machine state carries no host call: one saved in a level goes on in the level loop. True when it did.
   bool resumeLevel(Core &core);
 
 private:
+  // The guest memory holds a level that is being played.
+  [[nodiscard]] bool levelRuns(Core &core);
+
   FrameCallState state_;
   DevWarp warp_;
   DrawReplay replay_;

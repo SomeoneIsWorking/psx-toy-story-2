@@ -1,6 +1,7 @@
 #include "render/prompt_icons.h"
 
 #include "core.h"
+#include "gpu_device.h"
 #include "host_input.h"
 #include "runtime/session.h"
 
@@ -21,6 +22,11 @@ constexpr std::uint32_t kLevelButtons = 0x26u; // the pause menu and the signs: 
 constexpr std::uint32_t kLoadingLine = 0x80u;  // the level card's line: LOADING..., then PRESS and Cross
 constexpr std::uint16_t kIconSize = 16u;
 
+// Display columns a texel is stretched over on the screens 512 columns wide.
+constexpr double kLevelColumns = 512.0 / 320.0;
+constexpr double kMenuColumns = 22.0 / 16.0;
+constexpr int kTitleMenuWidth = 320;
+
 // Where Cross lies in the PRESS line, with the clear texels beside it.
 constexpr std::uint16_t kPressCrossU = 156u;
 constexpr std::uint16_t kPressCrossWidth = 27u;
@@ -35,8 +41,12 @@ constexpr std::array kMenuButtons{kButtonSquare, kButtonCross, kButtonTriangle, 
 
 } // namespace
 
-void PromptIcons::add(
-    std::uint16_t tpage, std::uint16_t clut, std::uint8_t u, std::uint8_t v, psx::present::OutlineGlyph glyph) {
+void PromptIcons::add(std::uint16_t tpage,
+                      std::uint16_t clut,
+                      std::uint8_t u,
+                      std::uint8_t v,
+                      double columns,
+                      psx::present::OutlineGlyph glyph) {
   psx::gpu::TexPage page = psx::gpu::decodeTexPage(tpage);
   page.blend = 0;
   if (page.depth != psx::gpu::TexDepth::Indexed4) {
@@ -50,7 +60,10 @@ void PromptIcons::add(
     return;
   }
   if (at == fonts_.end()) {
-    fonts_.push_back({.page = page, .textFace = "FiraSans-Regular.ttf", .symbolFace = "FiraSans-Regular.ttf"});
+    fonts_.push_back({.page = page,
+                      .textFace = "FiraSans-Regular.ttf",
+                      .symbolFace = "FiraSans-Regular.ttf",
+                      .texelColumns = columns});
   }
   glyph.face = psx::present::OutlineFace::Prompt;
   glyph.padArt = true;
@@ -77,6 +90,7 @@ std::span<const psx::present::OutlineFont> PromptIcons::fonts(Core &core) {
           core.mem_r16(buttons + kSetClut),
           u,
           v,
+          kLevelColumns,
           {.u = u, .v = v, .width = kIconSize, .height = kIconSize, .button = kFrames[frame]});
     }
   }
@@ -89,6 +103,7 @@ std::span<const psx::present::OutlineFont> PromptIcons::fonts(Core &core) {
         core.mem_r16(line + kSetClut),
         u,
         v,
+        1,
         {.u = static_cast<std::uint16_t>(u + kPressCrossU),
          .v = v,
          .width = kPressCrossWidth,
@@ -98,6 +113,8 @@ std::span<const psx::present::OutlineFont> PromptIcons::fonts(Core &core) {
 
   // The words of the font page belong to the front end's module; a level's code leaves other things there.
   if (!session(core).overlays.levelLoaded(core)) {
+    // The title menu is 320 columns wide and draws them as they are.
+    const double columns = core.gpuDevice().displayArea().width > kTitleMenuWidth ? kMenuColumns : 1;
     const auto clut = static_cast<std::uint16_t>(core.mem_r16(kMenuFontClut) + kMenuButtonClut);
     for (std::size_t button = 0; button < kMenuButtons.size(); ++button) {
       const auto u = static_cast<std::uint8_t>(kMenuButtonU + button * kIconSize);
@@ -105,6 +122,7 @@ std::span<const psx::present::OutlineFont> PromptIcons::fonts(Core &core) {
           clut,
           u,
           kMenuButtonV,
+          columns,
           {.u = u, .v = kMenuButtonV, .width = kIconSize, .height = kIconSize, .button = kMenuButtons.at(button)});
     }
   }

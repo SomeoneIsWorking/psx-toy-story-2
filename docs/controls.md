@@ -51,6 +51,7 @@ down do something only in the first-person view. There the view follows the mous
 | Back | Backspace, I | |
 | Pause | P | |
 | Speed Up | the key left of 1 | held; Tab, which other games have for it, is the status here |
+| Quick Save, Quick Load | F5, F9 | where PC games have them; in a level only (plan 0091) |
 
 J, K, L and I are where versions before had them.
 

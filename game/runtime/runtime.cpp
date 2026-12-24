@@ -194,6 +194,10 @@ const psx::present::OutlineGlyphs *Runtime::outlineGlyphs(Core &core) const {
   return &session(core).promptIcons;
 }
 
+bool Runtime::quickSaveReady(Core &core) const {
+  return core.game->frameDriverAs<FrameDriver>().inLevel(core);
+}
+
 const psx::ui::MenuSkin *Runtime::menuSkin() const {
   return &toystory2_menu::skin;
 }
