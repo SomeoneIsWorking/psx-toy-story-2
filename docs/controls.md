@@ -50,6 +50,7 @@ down do something only in the first-person view. There the view follows the mous
 | Confirm | Enter | Space confirms too: it is the same button. On the pause menu Start closes the menu whatever row is chosen, so Enter is not Pause |
 | Back | Backspace, I | |
 | Pause | P | |
+| Speed Up | the key left of 1 | held; Tab, which other games have for it, is the status here |
 
 J, K, L and I are where versions before had them.
 

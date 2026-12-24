@@ -58,6 +58,7 @@ changed under Controls in the options. F11 switches full screen.
 | First-person view, on and off | Right mouse button or F | Left trigger or left bumper |
 | Lock on to the next target; show lives and coins | R or Tab | Right bumper |
 | Pause | P | Start |
+| Speed the game up, held | The key left of 1 | None until you set one |
 | Options | Esc | OPTIONS in the menus, or the guide button |
 | Menus: confirm, back | Enter, Backspace | A, Y |
 
