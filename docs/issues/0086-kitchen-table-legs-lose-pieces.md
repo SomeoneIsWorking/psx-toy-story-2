@@ -28,10 +28,11 @@ table leg is one such polygon: it has its slot, is in view, and is in neither th
 
 The reserve is asked for only while the console's slots are used. The port's own slots are always free to take.
 
-Shown at 16:9 and 60 fps with Buzz put at 24 places from the doorway to under the table: v0.3.6 has pieces missing in ten of
-them, the two reported views among them (legs torn at the top or ending in mid-air, half the table top, door frame cut off
-with a thin pink line left of it, half a chair); in the fixed build every piece stands. A recorded route through Andy's House
-gives the same pictures as v0.3.6.
+Shown at 16:9 and 60 fps with Buzz put at 24 places from the doorway to under the table: v0.3.6 has pieces missing in eight of
+them, the doorway view among them (legs torn at the top or ending in mid-air, half the table top, door frame cut off
+with a thin pink line left of it, half a chair); in the fixed build every piece stands. The same at 4:3 under the table, where the free slots
+fall to 395 as the view turns a little: v0.3.6 cuts the table legs short, the fixed build does not. A recorded route through Andy's House
+gives the same six pictures as v0.3.6, one of them in play.
 
 The zigzag in the checkered floor at the lower left of the player's second picture is not a missing piece: it is there at 4:3
 with every option of the port off too. It is the console's flat texture mapping on the fan a near tile is split into (0068).
