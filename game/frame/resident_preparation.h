@@ -16,6 +16,10 @@ namespace ts2 {
 // presented display field per step. The entry block parks the guest in the play loop's field barrier.
 class ResidentPreparation {
 public:
+  // A respawn: the next step() enters the play loop of the level that is already loaded.
+  void keepLevelLoaded() {
+    levelLoaded_ = true;
+  }
   ResidentPreparationProgress step(Core &core, uint32_t level, int playbackMode);
   // The level start is suspended between display fields.
   [[nodiscard]] bool pending() const {
@@ -23,6 +27,7 @@ public:
   }
 
 private:
+  bool levelLoaded_ = false;
   std::optional<FieldCall> levelStart_{};
   std::optional<FieldCall> playLoopEntry_{};
 };

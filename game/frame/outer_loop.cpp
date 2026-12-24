@@ -33,7 +33,12 @@ void routeAfterResident(OuterLoopState &state, OuterLoopBoundary &boundary, Post
   case PostResidentTransition::levelScreens:
     state.phase = OuterLoopPhase::levelScreens;
     return;
-  case PostResidentTransition::residentSetup:
+  case PostResidentTransition::nextLevel:
+    state.phase =
+        boundary.needsInteractiveSelection() ? OuterLoopPhase::interactiveSelection : OuterLoopPhase::residentSetup;
+    return;
+  case PostResidentTransition::respawn:
+    boundary.keepLevelLoaded();
     state.phase = OuterLoopPhase::residentSetup;
     return;
   case PostResidentTransition::finished:

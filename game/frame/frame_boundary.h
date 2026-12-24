@@ -90,6 +90,7 @@ public:
   bool needsInteractiveSelection() const override;
   SelectionProgress stepInteractiveSelection() override;
   ResidentPreparationProgress prepareResident() override;
+  void keepLevelLoaded() override;
   bool stepMemoryScreen() override;
   void beginMemorySelection() override;
   void beginMovieViewer() override;

@@ -23,7 +23,7 @@ constexpr uint32_t kPlaybackMode = 0x800A120Cu;
 } // namespace
 
 ResidentPreparationProgress ResidentPreparation::step(Core &core, uint32_t level, int playbackMode) {
-  if (!levelStart_.has_value()) {
+  if (!levelLoaded_ && !levelStart_.has_value()) {
     levelStart_.emplace();
     core.mem_w32(kLevelId, level);
     core.mem_w32(kPlaybackMode, static_cast<uint32_t>(playbackMode));
@@ -34,7 +34,7 @@ ResidentPreparationProgress ResidentPreparation::step(Core &core, uint32_t level
     levelStart_->begin(core, {kLevelStart, kLevelStartReturn, arguments, std::nullopt, "resident level start"});
     session(core).yieldAtFieldBarrier = true;
   }
-  if (levelStart_->pending()) {
+  if (levelStart_ && levelStart_->pending()) {
     if (levelStart_->advance(core) != FieldCall::Step::returned) {
       // Still inside the routine: a display field or a host slice.
       return ResidentPreparationProgress::pending;
@@ -45,6 +45,7 @@ ResidentPreparationProgress ResidentPreparation::step(Core &core, uint32_t level
       return ResidentPreparationProgress::finished;
     }
     levelStart_ = std::nullopt;
+    levelLoaded_ = true;
   }
   if (!playLoopEntry_.has_value()) {
     playLoopEntry_.emplace();
@@ -56,6 +57,7 @@ ResidentPreparationProgress ResidentPreparation::step(Core &core, uint32_t level
   // The guest stays parked in its field barrier; the host owns the loop body (0x8007B254/0x8007B850) from here.
   playLoopEntry_->giveUp();
   playLoopEntry_ = std::nullopt;
+  levelLoaded_ = false;
   if (progress != FieldCall::Step::fieldBoundary) {
     // Unreachable: the entry stores satisfy the loop condition `DAT_800a136e == 0 || DAT_800a155c != 0`.
     lucent::error("ts2-execution", "resident play-loop entry left the guest loop without waiting at its field barrier");

@@ -23,7 +23,10 @@ enum class OuterLoopPhase {
 enum class PostResidentTransition {
   coldRestart,
   frontEndSetup,
-  residentSetup,
+  // The loop's own way back, 0x8007B228 to 0x8007AD74: the level select for a player, else the level start.
+  nextLevel,
+  // 0x8007BCE4 put the player back at the respawn point: the play loop is entered again without a level start.
+  respawn,
   levelScreens,
   finished,
 };
@@ -70,6 +73,8 @@ public:
   virtual bool needsInteractiveSelection() const = 0;
   virtual SelectionProgress stepInteractiveSelection() = 0;
   virtual ResidentPreparationProgress prepareResident() = 0;
+  // The next prepareResident() keeps the loaded level and only enters the play loop (0x8007AE20).
+  virtual void keepLevelLoaded() = 0;
   // One display field of the overlay (0x800415E4 MEMORY CARD, 0x8004171C MOVIE VIEWER, OPTIONS), chosen by the
   // begin* call; true once the guest call has returned.
   virtual bool stepMemoryScreen() = 0;

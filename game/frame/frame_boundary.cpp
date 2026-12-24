@@ -52,7 +52,7 @@ constexpr uint32_t kShutdownGraphics = 0x8003A838u;
 constexpr uint32_t kEndResidentDisplay = 0x8003AA74u;
 constexpr uint32_t kReleaseResident = 0x8007F010u;
 constexpr uint32_t kReleaseMemory = 0x8008214Cu;
-constexpr uint32_t kAdvanceSequence = 0x8007BCE4u;
+constexpr uint32_t kRespawn = 0x8007BCE4u;
 constexpr uint32_t kSetSequenceMode = 0x800412F0u;
 // SAVE GAME? and the card screen while 0x800A141C is set (decomp notes/saving.md).
 constexpr uint32_t kSavePrompt = 0x80041818u;
@@ -351,6 +351,10 @@ ResidentPreparationProgress CoreFrameBoundary::prepareResident() {
   return ResidentPreparationProgress::ready;
 }
 
+void CoreFrameBoundary::keepLevelLoaded() {
+  state_.residentPreparation_.keepLevelLoaded();
+}
+
 // 0x800415E4 (MEMORY CARD) and 0x8004171C (MOVIE VIEWER) load assets and then run their own display loop
 // on the 0x8003FA68 barrier, so each is a field-spanning call: one display field per step.
 void CoreFrameBoundary::beginMemorySelection() {
@@ -422,8 +426,8 @@ PostResidentTransition CoreFrameBoundary::finishResident() {
       callGuest(core_, kReleaseMemory);
       return finishSequenceMemory();
     }
-    callGuest(core_, kAdvanceSequence);
-    return PostResidentTransition::residentSetup;
+    callGuest(core_, kRespawn);
+    return PostResidentTransition::respawn;
   }
 
   if (reason == 3 || reason == 4) {
@@ -451,7 +455,7 @@ PostResidentTransition CoreFrameBoundary::finishResident() {
   if (core_.mem_r16(facts::kLoopExitReason) == 1) {
     return beginSequenceLevel(level);
   }
-  return PostResidentTransition::residentSetup;
+  return PostResidentTransition::nextLevel;
 }
 
 void CoreFrameBoundary::shutdown() {
@@ -570,9 +574,9 @@ std::optional<PostResidentTransition> CoreFrameBoundary::stepLevelScreens() {
           callMemoryDispatcher(0xB, 0xC0, "finale asset load");
           return PostResidentTransition::coldRestart;
         }
-        return PostResidentTransition::residentSetup;
+        return PostResidentTransition::nextLevel;
       }
-      return bootCountdownFinished() ? PostResidentTransition::finished : PostResidentTransition::residentSetup;
+      return bootCountdownFinished() ? PostResidentTransition::finished : PostResidentTransition::nextLevel;
     }
   }
 }
