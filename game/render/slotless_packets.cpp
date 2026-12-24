@@ -82,6 +82,7 @@ void SlotlessPackets::worldPass(Core *core) {
     core->hostPackets.discard(root);
   }
   session(*core).slotTables.begin(*core, kept);
+  session(*core).hudSides.begin(kept);
   self.gathered_.clear();
   self.open_ = true;
   psx::cpu::callOriginalToReturn(

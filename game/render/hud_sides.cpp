@@ -29,6 +29,16 @@ constexpr std::array<Side, 10> kSides{
 
 } // namespace
 
+void HudSides::begin(bool kept) {
+  if (!kept) {
+    return;
+  }
+  if (!drawn_) {
+    elements_ = {};
+  }
+  drawn_ = false;
+}
+
 void HudSides::end(std::uint32_t cursor) {
   if (current_ != kElements) {
     elements_[current_].end = cursor;
@@ -53,6 +63,7 @@ void HudSides::draw(Core *core) {
   self.current_ = kElements;
   psx::cpu::callOriginalToReturn(*core, kHud, psx::cpu::ExecutionBudget::currentTurn(*core), "hud");
   self.end(core->mem_r32(facts::kPacketCursor));
+  self.drawn_ = true;
 }
 
 void HudSides::place(Core &core, std::uint32_t root) const {
