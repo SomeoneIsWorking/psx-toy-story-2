@@ -134,7 +134,8 @@ bool SplitEngine::settleChildren() {
   c.t2 = c.lhu(c.s0 + 4);
   c.t3 = c.lhu(c.s0 + 6);
   const bool none = c.t0 == 0u || c.t1 == 0u || c.t2 == 0u || c.t3 == 0u;
-  if (none || SlotTables::reserved(c.memory(), c.s0)) {
+  // The reserve is the console pool's: the host's own slots are all free to take.
+  if (none || (!c.splitOnHost && SlotTables::reserved(c.memory(), c.s0))) {
     if (!HostSplit::available(c)) {
       return false;
     }
