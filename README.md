@@ -77,6 +77,8 @@ To [flamespeedy](https://github.com/flamespeedy), a big help to this port, for f
 a beaten level that started again, music from other levels, the grey and green squares, flickering scenery in Andy's
 House and in the level select, and Buzz's wings at 60 fps.
 
+To the players who report problems through RecompLauncher, for theirs.
+
 ## For developers
 
 The port is C++ on [psxport](https://github.com/SomeoneIsWorking/psxport). [docs/development.md](docs/development.md)
