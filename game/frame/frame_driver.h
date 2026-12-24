@@ -30,6 +30,10 @@ public:
 
   // In a level's loop, where a machine state saved now resumes.
   [[nodiscard]] bool inLevel(Core &core);
+  // The title menu runs, where a level's state may take over.
+  [[nodiscard]] bool inTitleMenu() {
+    return state_.outerLoop().phase == OuterLoopPhase::pollFrontEnd;
+  }
   // A loaded machine state carries no host call: one saved in a level goes on in the level loop. True when it did.
   bool resumeLevel(Core &core);
 

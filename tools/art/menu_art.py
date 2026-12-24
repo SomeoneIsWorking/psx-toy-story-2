@@ -124,7 +124,7 @@ def font(source: str) -> None:
 
     face = instantiateVariableFont(TTFont(source), {"wdth": 125, "wght": 850})
     subsetter = Subsetter(Options(layout_features=["kern"], name_IDs=[0, 1, 2, 4, 13, 14]))
-    subsetter.populate(unicodes=range(0x20, 0x180))
+    subsetter.populate(unicodes=[*range(0x20, 0x180), 0x2192])
     subsetter.subset(face)
     for record in face["name"].names:
         if record.nameID in (1, 4):

@@ -198,6 +198,10 @@ bool Runtime::quickSaveReady(Core &core) const {
   return core.game->frameDriverAs<FrameDriver>().inLevel(core);
 }
 
+bool Runtime::quickLoadReady(Core &core) const {
+  return quickSaveReady(core) || core.game->frameDriverAs<FrameDriver>().inTitleMenu();
+}
+
 const psx::ui::MenuSkin *Runtime::menuSkin() const {
   return &toystory2_menu::skin;
 }

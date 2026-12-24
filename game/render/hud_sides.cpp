@@ -67,9 +67,12 @@ void HudSides::draw(Core *core) {
 }
 
 void HudSides::place(Core &core, std::uint32_t root) const {
-  const psx::present::HorizontalMargins edges = psx::present::frameWindows(core).drawn;
+  // The lives stand at the top left, the one corner without a touch control.
+  const psx::present::HorizontalMargins top = psx::present::hudMargins(core, psx::present::HudRow::Top);
+  const psx::present::HorizontalMargins other = psx::present::hudMargins(core);
   for (std::size_t element = 0; element != kElements; ++element) {
     if (kSides[element] != Side::Centre) {
+      const psx::present::HorizontalMargins &edges = element == 0 ? top : other;
       psx::present::moveHudElement(
           core, root, elements_[element], kSides[element] == Side::Left ? -edges.left : edges.right);
     }
