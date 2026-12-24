@@ -1,10 +1,12 @@
 #include "camera/stick_camera.h"
 
+#include "camera/camera_facts.h"
 #include "camera_stick.h"
 #include "core.h"
 #include "enhancement_gate.h"
 #include "frame/draw_replay.h"
 #include "frame/frame_cut.h"
+#include "game.h"
 #include "input/pad_owner.h"
 #include "native_dispatch.h"
 #include "runtime/session.h"
@@ -31,7 +33,9 @@ constexpr std::uint32_t kOrbitYaw = 0x800BA070u;   // follow camera 0x800BA048 +
 constexpr std::uint32_t kCameraMode = 0x800C160Cu; // byte; bit 0x40 Active, clear Passive
 constexpr std::uint8_t kCameraModeActive = 0x40u;
 constexpr std::uint32_t kGameButtons = 0x800A15BCu; // active high
-constexpr std::uint16_t kButtonsL2R2 = 0x0300u;
+constexpr std::uint16_t kButtonL2 = 0x0100u;
+constexpr std::uint16_t kButtonR2 = 0x0200u;
+constexpr std::uint16_t kButtonsL2R2 = kButtonL2 | kButtonR2;
 constexpr std::uint32_t kFieldsPerFrame = 0x800A1174u;
 constexpr std::uint32_t kIdleFields = 0x800A132Cu; // gp+0x654: past 0xEF Passive recentres
 constexpr std::int32_t kIdleAfterTurn = 0x42;      // what an L2/R2 turn stores
@@ -43,6 +47,16 @@ constexpr std::int32_t kTurnPerField = 16;
 constexpr int kStrengthShift = 22;
 constexpr std::int32_t kStrengthMin = 9;
 constexpr std::int32_t kStrengthFull = 0x100;
+
+// Active turns left with L2 and Passive turns right with it. The port's Turn Camera Left and Right are L2 and R2, so
+// Passive gets them the other way round.
+std::uint16_t turnedAsNamed(std::uint16_t buttons, std::uint8_t mode) {
+  if ((mode & kCameraModeActive) != 0) {
+    return buttons;
+  }
+  return static_cast<std::uint16_t>((buttons & ~kButtonsL2R2) | ((buttons & kButtonL2) != 0 ? kButtonR2 : 0u) |
+                                    ((buttons & kButtonR2) != 0 ? kButtonL2 : 0u));
+}
 
 // 0x80067440's moving branch, the one that honours kTurnBlocks: Buzz not standing still on the ground.
 bool moving(Core &core) {
@@ -71,8 +85,7 @@ void StickCamera::updateOverride(Core *core) {
 
 bool StickCamera::take(Core &core) {
   const std::uint32_t level = core.mem_r32(FrameCut::kLevelId);
-  const bool handedBack = psx::config::enh_int(cvRightStickCamera) == 0 ||
-                          (core.mem_r16(FrameCut::kCameraSource) & 1u) != 0 || core.mem_r32(kDemoPlayback) == 1u ||
+  const bool handedBack = (core.mem_r16(FrameCut::kCameraSource) & 1u) != 0 || core.mem_r32(kDemoPlayback) == 1u ||
                           (core.mem_r16(kGameButtons) & kButtonsL2R2) != 0;
   if (handedBack || level != level_) {
     held_ = false;
@@ -80,21 +93,24 @@ bool StickCamera::take(Core &core) {
   }
   const auto x = static_cast<std::int32_t>(
       psx::input::cameraLookFrom({.x = static_cast<double>(PadOwner::rightStickX(core)), .y = 0.0}).x);
-  const std::int32_t strength = (x * x) >> kStrengthShift;
-  if (handedBack || strength < kStrengthMin) {
+  std::int32_t strength = psx::config::enh_int(cvRightStickCamera) != 0 ? (x * x) >> kStrengthShift : 0;
+  strength = strength < kStrengthMin ? 0 : strength;
+  const std::int32_t mouse = mouse_.take(core.game->pad.mouseLook(), camera::kMouseStepsPerCount).x;
+  if (handedBack || (strength == 0 && mouse == 0)) {
     return held_;
   }
   held_ = true;
   level_ = level;
-  // The rising yaw, L2's turn, looks right.
-  const std::int32_t sign = x > 0 ? 1 : -1;
+  // The rising yaw looks right.
+  const std::int32_t sign = (strength != 0 ? x : mouse) > 0 ? 1 : -1;
   if ((core.mem_r32(kTurnBlocks) & (sign > 0 ? 9u : 10u)) != 0 && moving(core)) {
     return true;
   }
   const auto fields = static_cast<std::int32_t>(core.mem_r32(kFieldsPerFrame));
   carry_ += sign * kTurnPerField * fields * strength;
-  const std::int32_t units = carry_ / kStrengthFull;
-  carry_ -= units * kStrengthFull;
+  const std::int32_t whole = carry_ / kStrengthFull;
+  carry_ -= whole * kStrengthFull;
+  const std::int32_t units = whole + mouse;
   core.mem_w16(kOrbitYaw, static_cast<std::uint16_t>((core.mem_r16(kOrbitYaw) + units) & 0xFFFu));
   core.mem_w32(kIdleFields, static_cast<std::uint32_t>(kIdleAfterTurn));
   return true;
@@ -105,11 +121,18 @@ void StickCamera::update(Core &core) {
     psx::cpu::callOriginalToReturn(
         core, kTargetUpdate, psx::cpu::ExecutionBudget::currentTurn(core), "follow camera target");
   };
-  if (replaying(core) || !take(core)) {
+  if (replaying(core)) {
     original();
     return;
   }
   const std::uint8_t mode = core.mem_r8(kCameraMode);
+  if (!take(core)) {
+    const std::uint16_t buttons = core.mem_r16(kGameButtons);
+    core.mem_w16(kGameButtons, turnedAsNamed(buttons, mode));
+    original();
+    core.mem_w16(kGameButtons, buttons);
+    return;
+  }
   core.mem_w8(kCameraMode, static_cast<std::uint8_t>(mode & ~kCameraModeActive));
   original();
   core.mem_w8(kCameraMode, static_cast<std::uint8_t>(core.mem_r8(kCameraMode) | (mode & kCameraModeActive)));

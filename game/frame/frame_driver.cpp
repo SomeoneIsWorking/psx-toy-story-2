@@ -2,7 +2,9 @@
 
 #include "core.h"
 #include "frame/resident_frame.h"
+#include "front_end/pause_menu.h"
 #include "game.h"
+#include "options/game_options.h"
 #include "runtime/session.h"
 
 #include <memory>
@@ -13,6 +15,10 @@ void FrameDriver::stepFrame(Core &core, uint32_t frame) {
   GpuPerf &perf = core.game->perf;
   perf.frameBegin();
   warp_.applyArmed(frame);
+  if (state_.outerLoop().phase > OuterLoopPhase::introMovies) { // the program has set its own defaults
+    game_options::follow(core);
+    pause_menu::nameRows(core);
+  }
   CoreFrameBoundary boundary(core, state_, replay_);
   {
     const GpuPerf::PhaseScope logic(perf, GpuPerf::Phase::GameLogic);

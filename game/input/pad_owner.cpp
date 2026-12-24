@@ -1,7 +1,10 @@
 #include "input/pad_owner.h"
 
+#include "camera/camera_facts.h"
+#include "camera_stick.h"
 #include "core.h"
 #include "execution/guest_execution.h"
+#include "game.h"
 #include "host_input.h"
 #include "native_dispatch.h"
 #include "runtime/session.h"
@@ -15,6 +18,8 @@ namespace {
 // libpad (VBlank-driven) is neither initialized nor polled.
 constexpr uint32_t kPadSlot0 = PadOwner::kSlot0Buffer;
 constexpr uint32_t kDeferredDisplayRequest = 0x800A10F8u;
+constexpr uint32_t kControllerSetup = 0x800C160Cu; // MemoryFlags: bits 0-5 pick a row of 0x8009D61C
+constexpr uint8_t kSetupBits = 0x3Fu;
 constexpr uint32_t kPadEnabled = 0x800A109Cu;         // gp+0x3c4
 constexpr uint32_t kPadKind = 0x800A0CF4u;            // gp+0x1c
 constexpr uint32_t kAnalogPacket = 0x800A10B0u;       // gp+0x3d8
@@ -87,6 +92,21 @@ void selectY(Core &core) {
   core.mem_w16(kStickSelect, (select & 3u) | 4u);
 }
 
+// In the first-person view the right stick aims too, where retail reads only the left one, and pushing it up looks up;
+// the left one's up looks down, as in the original.
+void aimWithRightStick(Core &core) {
+  const auto pushed = [&core](uint32_t axis) {
+    return std::abs(static_cast<int32_t>(core.mem_r32(axis))) > kAnalogThreshold;
+  };
+  if (core.mem_r32(camera::kLookState) != camera::kLooking || pushed(kStickX) || pushed(kStickY)) {
+    return;
+  }
+  const psx::input::CameraLook look =
+      psx::input::cameraLookFrom({.x = static_cast<double>(stickAxis(core, kRightX)), .y = 0.0});
+  core.mem_w32(kStickX, static_cast<uint32_t>(static_cast<int32_t>(look.x)));
+  core.mem_w32(kStickY, static_cast<uint32_t>(stickAxis(core, kRightY)));
+}
+
 // The DualShock arm of 0x8003AC58: the stick values, their directions, and the buttons but L3 and R3, active high.
 uint16_t decodeAnalog(Core &core) {
   core.mem_w16(kAnalogPacket, 1);
@@ -95,6 +115,7 @@ uint16_t decodeAnalog(Core &core) {
   core.mem_w32(kStickYThreshold, static_cast<uint32_t>(kAnalogThreshold));
   selectX(core);
   selectY(core);
+  aimWithRightStick(core);
   const auto x = static_cast<int32_t>(core.mem_r32(kStickX));
   const auto y = static_cast<int32_t>(core.mem_r32(kStickY));
   uint16_t held = 0;
@@ -153,6 +174,22 @@ void PadOwner::shutdown(Core &core) {
 }
 
 uint16_t PadOwner::decode(Core &core) {
+  const uint16_t held = decodeHeld(core);
+  // What closed the port's menu is still down when the game gets its buttons back.
+  if (core.game->rml_overlay.visible()) {
+    spent_ = 0xFFFFu;
+  }
+  spent_ &= held;
+  return static_cast<uint16_t>(held & ~spent_);
+}
+
+uint16_t PadOwner::decodeHeld(Core &core) {
+  // CONFIGURE CONTROLLER swaps Fire, Jump and Spin (GameButtons' maker 0x800734DC). The port's Controls page is what
+  // changes them, by name, so the game stays on the first setup.
+  const uint8_t flags = core.mem_r8(kControllerSetup);
+  if ((flags & kSetupBits) != 0) {
+    core.mem_w8(kControllerSetup, static_cast<uint8_t>(flags & ~kSetupBits));
+  }
   if (core.mem_r16(kPadEnabled) == 0) {
     return 0;
   }

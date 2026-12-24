@@ -5,7 +5,9 @@
 #include "execution/guest_execution.h"
 #include "execution_control.h"
 #include "execution_exit.h"
+#include "game.h"
 #include "native_dispatch.h"
+#include "options/game_options.h"
 #include "runtime/session.h"
 #include "save/autosave.h"
 
@@ -61,9 +63,11 @@ struct Row {
   std::uint32_t event;
 };
 
+constexpr std::uint32_t kOptionsEvent = 3;
+
 // The retail rows, top to bottom; the Continue row goes in front of them.
 constexpr std::array kRetailRows{
-    Row{kStartLabel, 2}, Row{kOptionsLabel, 3}, Row{kMemoryCardLabel, 4}, Row{kMovieViewerLabel, 5}};
+    Row{kStartLabel, 2}, Row{kOptionsLabel, kOptionsEvent}, Row{kMemoryCardLabel, 4}, Row{kMovieViewerLabel, 5}};
 constexpr Row kContinueRow{kContinueLabel, 2};
 
 void call(Core &core, std::uint32_t address, const std::array<std::uint32_t, 4> &arguments = {}) {
@@ -138,7 +142,9 @@ std::optional<std::uint32_t> TitleMenu::field(Core &core) {
     }
     core.mem_w32(kExitFields, static_cast<std::uint32_t>(exitFields));
   }
-  fields_ += elapsed;
+  if (!core.game->rml_overlay.visible()) { // the demo waits while the port's menu is open
+    fields_ += elapsed;
+  }
 
   const std::uint16_t pad = core.mem_r16(kPadPressed);
   const std::uint16_t previous = core.mem_r16(kPadPrevious);
@@ -153,10 +159,15 @@ std::optional<std::uint32_t> TitleMenu::field(Core &core) {
       if (leadsWithContinue_ && row_ == 0 && !session(core).autosave.continueNewest(core)) {
         lucent::warn("ts2-autosave", "CONTINUE GAME chosen but the newest copy could not be loaded");
       }
-      core.mem_w32(kEvent, row.event);
-      core.mem_w32(kExitFields, kExitCountdown);
-      call(core, kFade, {0, 0, 0, 0xC});
       sound(0);
+      if (row.event == kOptionsEvent) {
+        fields_ = kConfirmGraceFields;
+        game_options::open(core);
+      } else {
+        core.mem_w32(kEvent, row.event);
+        core.mem_w32(kExitFields, kExitCountdown);
+        call(core, kFade, {0, 0, 0, 0xC});
+      }
     }
     if (!confirmed && (pad & kDown) != 0 && (previous & kDown) == 0 &&
         targetY_ < static_cast<std::int32_t>(lastRowY())) {

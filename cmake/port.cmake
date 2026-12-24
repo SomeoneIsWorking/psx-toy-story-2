@@ -10,6 +10,7 @@ set(TOYSTORY2_RUNTIME_SOURCES
   game/boot/guest_main_boot.cpp
   game/boot/graphics_sync.cpp
   game/boot/level_start_presentation.cpp
+  game/camera/look_aim.cpp
   game/camera/stick_camera.cpp
   game/camera/visor_reflection.cpp
   game/cd/file_transfer.cpp
@@ -34,9 +35,11 @@ set(TOYSTORY2_RUNTIME_SOURCES
   game/front_end/card_screen.cpp
   game/front_end/level_end_screen.cpp
   game/front_end/memory_screen.cpp
+  game/front_end/pause_menu.cpp
   game/front_end/title_menu.cpp
   game/input/pad_owner.cpp
   game/input/recording_phase.cpp
+  game/options/game_options.cpp
   game/overlay/overlay_images.cpp
   game/overlay/overlay_slot.cpp
   game/render/actor_incarnation.cpp
@@ -70,6 +73,7 @@ set(TOYSTORY2_RUNTIME_SOURCES
   game/runtime/session.cpp
   game/save/autosave.cpp
   game/runtime/title_state.cpp
+  game/runtime/controls.cpp
   game/runtime/runtime.cpp
   game/widescreen/guest_widescreen.cpp
   game/widescreen/resident_widescreen.cpp
@@ -89,6 +93,7 @@ if(PSXPORT_BUILD_PORT)
     SOURCES game/entry/catalog.cpp ${TOYSTORY2_RUNTIME_SOURCES}
   )
   toystory2_configure_target(toystory2_port)
+  psxport_add_menu_skin(toystory2_port NAME toystory2 DIR assets/menu)
   if(TARGET gen_gpu_shaders)
     add_dependencies(toystory2_port gen_gpu_shaders)
   endif()

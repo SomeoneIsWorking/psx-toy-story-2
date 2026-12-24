@@ -103,10 +103,6 @@ void stepOuterLoop(OuterLoopState &state, OuterLoopBoundary &boundary) {
       boundary.acknowledgeResidentEntry();
       beginCurrentMode(state, boundary);
       return;
-    case 2:
-      state.phase = OuterLoopPhase::memoryScreen;
-      boundary.beginOptions();
-      return;
     case 3:
       boundary.beginMemorySelection();
       state.phase = OuterLoopPhase::memoryScreen;

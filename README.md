@@ -9,7 +9,9 @@ Play *Toy Story 2: Buzz Lightyear to the Rescue!* on your PC, from your own Play
 - **Widescreen.** The view is wider and shows more of the level. Nothing is stretched, and
   lives, coins and gauges stand at the sides of the wide picture.
 - **60 fps.** The original runs at 30; the frames in between are drawn from the game's own movement.
-- **Right-stick camera**, which can be inverted.
+- **Mouse, controller and touch controls** made for the game: the mouse or the right stick turns the camera and aims in
+  first person, and every key and button can be changed.
+- **One options menu**, from the title screen, the pause menu or Esc, with the picture, sound, camera and controls.
 - **Sharper picture.** 3D is drawn at up to 8 times the original resolution.
 - **Distant detail.** Textures stay sharp at any distance, and surfaces keep their detail further out. It can be turned
   off.
@@ -43,15 +45,21 @@ only. The CRC32 is that of the disc's raw data track, the `.bin` file; a `.chd` 
 
    It needs a graphics card with Vulkan support.
 
-Play with a controller or the keyboard. Esc opens the port's own menu, with the picture settings and the options
-above; F11 switches full screen.
+Play with keyboard and mouse, a controller, or a touch screen, which gets buttons of its own. Every key and button can be
+changed under Controls in the options. F11 switches full screen.
 
-| PlayStation button | Key |
-|---|---|
-| D-pad | Arrow keys or W A S D |
-| Cross, Circle, Square, Triangle | K, L, J, I |
-| L1, R1, L2, R2 | Q, E, 1, 3 |
-| Start, Select | Enter, Right Shift or Tab |
+| | Keyboard and mouse | Controller (Xbox names) |
+|---|---|---|
+| Run | W A S D or arrow keys | Left stick or D-pad |
+| Turn the camera; aim in first person | Mouse; Q and E turn too | Right stick |
+| Jump, twice in the air | Space | A |
+| Fire laser, hold to charge | Left mouse button | Right trigger or X |
+| Spin, hold to charge; stomp in the air | Left Shift | B |
+| First-person view, on and off | Right mouse button or F | Left trigger or left bumper |
+| Lock on to the next target; show lives and coins | R or Tab | Right bumper |
+| Pause | P | Start |
+| Options | Esc | OPTIONS in the menus, or the guide button |
+| Menus: confirm, back | Enter, Backspace | A, Y |
 
 ## Screenshots
 
@@ -86,7 +94,8 @@ says how to build it, how it works and where everything is.
 
 ## Legal
 
-The code's licence is in [LICENSE](LICENSE).
+The code's licence is in [LICENSE](LICENSE). The options menu's font is Archivo, under the [SIL Open Font
+License](assets/menu/Archivo-OFL.txt).
 
 This is a fan project, not affiliated with or endorsed by the owners of the game, who hold all rights to it.
 

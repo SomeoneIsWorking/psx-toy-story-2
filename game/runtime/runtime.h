@@ -32,6 +32,12 @@ public:
   psx::input::CameraStickAxes cameraStickAxes() const override {
     return psx::input::CameraStickAxes::Turn;
   }
+  bool mouseLook() const override {
+    return true;
+  }
+  const psx::ui::MenuSkin *menuSkin() const override;
+  psx::input::KeyLayout keyLayout() const override;
+  psx::input::TouchLayout touchLayout() const override;
   std::optional<psx::gpu::PacketPoolExtent> packetPool(Core &core) const override;
   bool interpolates() const override {
     return true;

@@ -1,7 +1,9 @@
-// The right stick turns the follow camera through the game's own manual orbit (0x80067440's L2/R2 turn).
+// The right stick, the mouse or a touch drag turns the follow camera through the game's own manual orbit (0x80067440's
+// L2/R2 turn).
 #pragma once
 
 #include "config_var.h"
+#include "mouse_look.h"
 #include "title_settings.h"
 
 #include <cstdint>
@@ -16,6 +18,7 @@ namespace ts2 {
 // turn scaled by the look camera's own stick curve (0x80066328: x*x >> 22, under 9 is none), until L2/R2, a
 // scripted camera, the attract demo or another level hand it back. Passive's own recentre after standing still
 // stays. Retail has no player tilt: the orbit elevation +0x2E is the obstacle avoidance's, so the stick's y is unused.
+// The mouse and the drag are a distance: they add their own turn the same way, whatever the stick's setting.
 class StickCamera {
 public:
   void install(Core &core);
@@ -23,11 +26,12 @@ public:
 private:
   static void updateOverride(Core *core);
   void update(Core &core);
-  // Whether the stick holds the camera this update, and the turn it adds.
+  // Whether the player holds the camera this update, and the turn it adds.
   bool take(Core &core);
 
   bool held_ = false;
   std::uint32_t level_ = 0;
+  psx::input::MouseTurn mouse_;
   // The turn below one yaw unit, in 1/256 units.
   std::int32_t carry_ = 0;
 };

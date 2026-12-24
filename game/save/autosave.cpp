@@ -108,9 +108,7 @@ psx::config::Var<bool> &autosaveCvar() {
 
 void Autosave::installOverlayHooks(Core &core) {
   psx::cpu::installNativeOverride(core, kWriteCardFile, "autosave::writeCardFile", writeCardFile);
-  if (enabled()) {
-    session(core).titleMenu.install(core);
-  }
+  session(core).titleMenu.install(core);
 }
 
 bool Autosave::offer(Core &core) {

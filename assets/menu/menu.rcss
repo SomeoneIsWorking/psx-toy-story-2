@@ -1,0 +1,238 @@
+/* After the screen of the game's OPTIONS and level select: a red plastic drawing toy with two white dials, its grey
+   screen, and the menus' wide yellow capitals in blue. frame.png is 128 by 92 of the window's hundredths of height. */
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	width: 100%;
+	height: 100%;
+	font-family: "Archivo Expanded";
+	font-size: 3vh;
+	color: #FFD61E;
+	background-color: rgba(0, 0, 20, 45%);
+	font-effect: outline(2px #181078);
+	text-transform: uppercase;
+}
+
+@spritesheet arrow-left {
+	src: arrow_left.png;
+	arrow-left: 0px 0px 64px 64px;
+}
+
+@spritesheet arrow-right {
+	src: arrow_right.png;
+	arrow-right: 0px 0px 64px 64px;
+}
+
+@spritesheet frame {
+	src: frame.png;
+	frame: 0px 0px 1536px 1104px;
+}
+
+panel {
+	display: flex;
+	flex-flow: column;
+	position: absolute;
+	top: 4vh;
+	left: 50%;
+	width: 128vh;
+	height: 92vh;
+	margin-left: -64vh;
+	padding: 1.7vh 10vh 0 10vh;
+	decorator: image(frame fill);
+}
+
+#page_title {
+	flex: 0 0 auto;
+	height: 9.2vh;
+	font-size: 5.6vh;
+	line-height: 8.4vh;
+	text-align: center;
+	letter-spacing: 0.4vh;
+	font-effect: outline(4px #181078);
+}
+
+#update_notice {
+	position: absolute;
+	top: 1vh;
+	right: 7vh;
+	font-size: 2vh;
+	color: #FFFFFF;
+}
+
+content {
+	display: flex;
+	flex: 0 0 auto;
+	height: 60vh;
+	margin-top: 2vh;
+	padding: 1.4vh 0;
+	overflow: hidden;
+}
+
+pane {
+	display: none;
+	flex: 1 1 0;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+pane:shown {
+	display: block;
+}
+
+select-button {
+	display: flex;
+	align-items: center;
+	height: 6.4vh;
+	padding: 0 2vh;
+	border-radius: 1vh;
+	cursor: pointer;
+	tab-index: auto;
+	focus: auto;
+}
+
+select-button:hover {
+	color: #FFE980;
+}
+
+@keyframes glow {
+	from {
+		background-color: rgba(24, 16, 120, 50%);
+	}
+	to {
+		background-color: rgba(24, 16, 120, 80%);
+	}
+}
+
+select-button:focus {
+	color: #FFFFFF;
+	background-color: rgba(24, 16, 120, 65%);
+	animation: 0.6s cubic-in-out infinite alternate glow;
+}
+
+key {
+	flex: 1 1 0;
+	white-space: nowrap;
+}
+
+value {
+	flex: 0 0 52vh;
+	height: 4vh;
+	font-size: 2.7vh;
+	line-height: 4vh;
+	text-align: center;
+	white-space: nowrap;
+	color: #FFFFFF;
+}
+
+select-button:focus value {
+	decorator: image(arrow-left contain left center), image(arrow-right contain right center);
+}
+
+/* A page of plain choices, with the title menu's triangles at the chosen one. */
+pane.list select-button {
+	height: 7.1vh;
+	margin: 0 14vh;
+	padding: 0;
+	font-size: 4.2vh;
+	letter-spacing: 0.3vh;
+	font-effect: outline(3px #181078);
+}
+
+pane.list key {
+	height: 5vh;
+	line-height: 5vh;
+	text-align: center;
+}
+
+pane.list select-button:focus {
+	animation: none;
+	background-color: transparent;
+}
+
+pane.list select-button:focus key {
+	decorator: image(arrow-right contain left center), image(arrow-left contain right center);
+}
+
+.section-heading {
+	display: block;
+	margin: 1vh 0 0.4vh 2vh;
+	font-size: 3.2vh;
+	color: #FFFFFF;
+}
+
+.section-heading.spaced {
+	margin-top: 2vh;
+}
+
+.readout {
+	display: block;
+	padding: 1vh 2vh 0 2vh;
+	font-size: 2.4vh;
+	color: #FFFFFF;
+	text-transform: none;
+}
+
+#about p {
+	text-align: center;
+	margin: 1vh 0;
+	word-break: break-word;
+	text-transform: none;
+	color: #FFFFFF;
+}
+
+#update_details {
+	white-space: pre-line;
+}
+
+/* Between the dials. */
+footer {
+	display: block;
+	margin: 3.4vh 9vh 0 9vh;
+	text-align: center;
+	text-transform: none;
+}
+
+#row_help {
+	height: 4.8vh;
+	font-size: 2.4vh;
+	white-space: nowrap;
+	color: #FFFFFF;
+	font-effect: outline(2px #500010);
+}
+
+.keys {
+	font-size: 2.4vh;
+	font-effect: outline(2px #500010);
+}
+
+glyph {
+	margin: 0 0.15em 0 0.7em;
+	font-family: PromptFont;
+	font-weight: normal;
+	font-size: 1.25em;
+	color: #FFFFFF;
+	font-effect: none;
+}
+
+scrollbarvertical {
+	width: 1.2vh;
+}
+
+scrollbarvertical slidertrack {
+	background-color: rgba(0, 0, 20, 25%);
+}
+
+scrollbarvertical sliderbar {
+	width: 1.2vh;
+	min-height: 4vh;
+	border-radius: 0.6vh;
+	background-color: #C8101E;
+}
+
+scrollbarvertical sliderarrowdec,
+scrollbarvertical sliderarrowinc {
+	height: 0;
+}

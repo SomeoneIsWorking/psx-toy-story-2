@@ -8,7 +8,8 @@ class Core;
 namespace ts2 {
 
 // MEMORY 0x800D7D78: the title menu's loop, one display field per host turn. With a save to continue it leads with
-// CONTINUE GAME and keeps every retail row (START GAME, OPTIONS, MEMORY CARD, MOVIE VIEWER) below it.
+// CONTINUE GAME and keeps every retail row (START GAME, OPTIONS, MEMORY CARD, MOVIE VIEWER) below it. OPTIONS opens the
+// port's menu over it.
 class TitleMenu {
 public:
   // 0x800D5D20 is a slot FMV.BIN also occupies, so install only once the MEMORY image is resident.

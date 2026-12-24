@@ -9,11 +9,13 @@
 #include "facts/guest_facts.h"
 #include "frame/draw_replay.h"
 #include "frame/frame_driver.h"
+#include "front_end/pause_menu.h"
 #include "front_end/still_picture_margins.h"
 #include "front_end/viewfinder_frame.h"
 #include "game.h"
 #include "guest_packet_pool_windows.h"
 #include "input/pad_owner.h"
+#include "options/game_options.h"
 #include "overlay/overlay_images.h"
 #include "render/actor_incarnation.h"
 #include "render/distant_detail.h"
@@ -27,7 +29,9 @@
 #include "render/slotless_packets.h"
 #include "render/title_window.h"
 #include "render/world_visibility.h"
+#include "runtime/controls.h"
 #include "runtime/session.h"
+#include "toystory2_menu_skin.h"
 #include "widescreen/guest_widescreen.h"
 #include "widescreen/resident_widescreen.h"
 
@@ -112,6 +116,7 @@ void Runtime::registerOverrides(Game &game) {
   title.pad.install(game.core);
   title.stickCamera.install(game.core);
   VisorReflection::install(game.core);
+  pause_menu::install(game.core);
   OrderingTables::name(game.core);
   MeshSubmitters::install(game.core);
   GlowProbe::install(game.core);
@@ -167,9 +172,22 @@ const psx::present::GuestWidescreenProjection *Runtime::guestWidescreenProjectio
 }
 
 std::span<const psx::game::TitleIntSetting> Runtime::titleIntSettings() const {
-  static const std::array<psx::game::TitleIntSetting, 3> kSettings{
-      rightStickCameraSetting(), noVisorReflectionSetting(), distantDetailSetting()};
+  static const std::array kGame = game_options::settings();
+  static const std::array<psx::game::TitleIntSetting, 6> kSettings{
+      kGame[0], kGame[1], kGame[2], rightStickCameraSetting(), noVisorReflectionSetting(), distantDetailSetting()};
   return kSettings;
+}
+
+psx::input::KeyLayout Runtime::keyLayout() const {
+  return ts2::keyLayout();
+}
+
+psx::input::TouchLayout Runtime::touchLayout() const {
+  return ts2::touchLayout();
+}
+
+const psx::ui::MenuSkin *Runtime::menuSkin() const {
+  return &toystory2_menu::skin;
 }
 
 const psx::game::HostIdentity *Runtime::hostIdentity() const {

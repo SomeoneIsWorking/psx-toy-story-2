@@ -26,6 +26,11 @@ public:
   // The right stick's x in the published analog packet on the guest's stick scale (-0x8000..0x7F00, right
   // positive); 0 for a digital packet. Retail's stick select never names the right stick, so only the port reads it.
   static int32_t rightStickX(Core &core);
+
+private:
+  uint16_t decodeHeld(Core &core);
+
+  uint16_t spent_ = 0; // held since the port's menu took them
 };
 
 } // namespace ts2
