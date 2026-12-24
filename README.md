@@ -71,6 +71,11 @@ In v0.3.6, the current release:
 Press B in the game to save a report of what went wrong, or [open an
 issue](https://github.com/SomeoneIsWorking/psx-toy-story-2/issues).
 
+## Thanks
+
+To [flamespeedy](https://github.com/flamespeedy), a big help to this port, for finding bugs and showing them on video:
+the grey and green squares, the flickering surfaces in Andy's House, Buzz's wings at 60 fps, and the level select.
+
 ## For developers
 
 The port is C++ on [psxport](https://github.com/SomeoneIsWorking/psxport). [docs/development.md](docs/development.md)
