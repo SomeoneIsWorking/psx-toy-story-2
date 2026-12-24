@@ -186,6 +186,14 @@ psx::input::TouchLayout Runtime::touchLayout() const {
   return ts2::touchLayout();
 }
 
+std::span<const psx::present::OutlineFont> Runtime::outlineFonts(Core &core) const {
+  return session(core).promptIcons.fonts(core);
+}
+
+const psx::present::OutlineGlyphs *Runtime::outlineGlyphs(Core &core) const {
+  return &session(core).promptIcons;
+}
+
 const psx::ui::MenuSkin *Runtime::menuSkin() const {
   return &toystory2_menu::skin;
 }

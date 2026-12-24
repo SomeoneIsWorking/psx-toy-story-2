@@ -83,6 +83,7 @@ page is where buttons are changed (plan 0089). A setup saved before goes back to
 Plan 0079 wants a held button that puts the camera behind his shoulder. The right mouse button and the left trigger are its place: it
 takes them from First-Person Aim, which keeps F and the left bumper.
 
-## Not done
+## The button pictures
 
-- The game's button pictures ("select", "back") are its own, and stay PlayStation buttons on every device.
+The pictures beside "select" and "back", on the level card, in the pause menu and under a sign show the key or button really set for Confirm
+and Back, on the device last used (`PromptIcons`, plan 0090). On a PlayStation controller they stay the game's own.

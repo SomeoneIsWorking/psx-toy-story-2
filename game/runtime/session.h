@@ -20,6 +20,7 @@
 #include "render/actor_incarnation.h"
 #include "render/distant_detail.h"
 #include "render/hud_sides.h"
+#include "render/prompt_icons.h"
 #include "render/slot_tables.h"
 #include "render/slotless_packets.h"
 #include "runtime/title_state.h"
@@ -51,6 +52,7 @@ public:
   SlotlessPackets slotlessPackets;
   SlotTables slotTables;
   HudSides hudSides;
+  PromptIcons promptIcons;
   SegmentEmitters segmentEmitters;
   ParticleSpawns particleSpawns;
   TitleState titleState;
