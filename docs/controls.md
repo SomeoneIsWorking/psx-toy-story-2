@@ -71,7 +71,7 @@ stick look up when pushed up.
 A stick stands where the left thumb lands; a drag anywhere else turns the camera, and aims in the first-person view. Around the
 right thumb: Jump, the largest, in the corner; Fire above it; Spin beside it; the first-person view and Lock On on the outer arc. Pause is
 small, in the top right corner; its Options row leads to the port's menu. The finger on Fire also turns the camera. Left out: the camera keys (the
-drag) and Back, which only menus use: Esc's touch button leads to the port's own menu.
+drag) and Back, which only menus use.
 
 ## The game's own controller setup
 
