@@ -74,7 +74,8 @@ issue](https://github.com/SomeoneIsWorking/psx-toy-story-2/issues).
 ## Thanks
 
 To [flamespeedy](https://github.com/flamespeedy), a big help to this port, for finding bugs and showing them on video:
-the grey and green squares, the flickering surfaces in Andy's House, Buzz's wings at 60 fps, and the level select.
+a beaten level that started again, music from other levels, the grey and green squares, flickering scenery in Andy's
+House and in the level select, and Buzz's wings at 60 fps.
 
 ## For developers
 
