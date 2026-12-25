@@ -15,6 +15,8 @@ inline constexpr uint32_t kOrderingTableBuckets = 0x57Cu;
 // The reversed table's head, which DrawOTag takes: its last bucket.
 inline constexpr uint32_t kOrderingTableHead = kOrderingTableOffset + (kOrderingTableBuckets - 1u) * 4u;
 inline constexpr uint32_t kPacketPoolOffset = 0x1924u;
+// The pool runs to the buffer's polygon slots, 0x73A of 52 bytes.
+inline constexpr uint32_t kPolygonSlotsOffset = 0x9CF8u;
 inline constexpr uint32_t kPacketPoolStride = kGraphicsBufferB - kGraphicsBufferA;
 
 // gp+0x790: the buffer the resident update builds and the next deferred display 0x8003A888 draws.

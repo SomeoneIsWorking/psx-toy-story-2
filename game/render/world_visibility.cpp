@@ -297,6 +297,7 @@ void flaggedWalk(Core *core) {
 }
 
 void drawObjects(Core *core) {
+  session(*core).packetRoom.make(*core);
   const std::uint32_t retail = core->mem_r32(facts::kDepthLimit);
   const auto distance = static_cast<std::int32_t>(retail);
   session(*core).distantDetail.drawTo(distance);

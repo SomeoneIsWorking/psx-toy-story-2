@@ -40,6 +40,8 @@ public:
   bool add(const psx::present::EmitMemory &memory, const Polygon &polygon);
   // The first `words` of `packet` at the head of the bucket `head`; inside the world pass only.
   void put(Core &core, const Packet &packet, std::uint32_t words, std::uint32_t head, std::uint32_t site);
+  // Links what was gathered so far, before the packets it stands beside leave guest memory (PacketRoom).
+  void linkGathered(Core &core);
 
 private:
   struct Gathered {
@@ -50,7 +52,6 @@ private:
     std::uint32_t site = 0;
   };
   static void worldPass(Core *core);
-  void link(Core &core, std::uint32_t root);
 
   std::vector<Gathered> gathered_;
   bool open_ = false;

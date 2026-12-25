@@ -61,7 +61,8 @@ void SlotlessPackets::put(
 }
 
 // Of two at one node the later is drawn first, as at a bucket's head.
-void SlotlessPackets::link(Core &core, std::uint32_t root) {
+void SlotlessPackets::linkGathered(Core &core) {
+  const std::uint32_t root = core.mem_r32(facts::kDrawBuffer) + facts::kOrderingTableHead;
   for (const Gathered &at : std::views::reverse(gathered_)) {
     const psx::gpu::PacketView whole = at.packet.view();
     const psx::gpu::PacketView packet{whole.words.first(at.words), whole.places.first(at.words)};
@@ -71,6 +72,8 @@ void SlotlessPackets::link(Core &core, std::uint32_t root) {
       core.hostPackets.insertBefore(core, root, at.node, packet, at.site);
     }
   }
+  lucent::debug("ts2.detail", "{} polygons without a slot", gathered_.size());
+  gathered_.clear();
 }
 
 void SlotlessPackets::worldPass(Core *core) {
@@ -83,14 +86,14 @@ void SlotlessPackets::worldPass(Core *core) {
   }
   session(*core).slotTables.begin(*core, kept);
   session(*core).hudSides.begin(kept);
+  session(*core).packetRoom.begin(*core);
   self.gathered_.clear();
   self.open_ = true;
   psx::cpu::callOriginalToReturn(
       *core, DrawSection::kWorldPass, psx::cpu::ExecutionBudget::currentTurn(*core), "world pass");
   self.open_ = false;
-  self.link(*core, root);
+  self.linkGathered(*core);
   session(*core).hudSides.place(*core, root);
-  lucent::debug("ts2.detail", "{} polygons without a slot", self.gathered_.size());
 }
 
 void SlotlessPackets::install(Core &core) {

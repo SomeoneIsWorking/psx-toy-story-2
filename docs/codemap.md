@@ -70,6 +70,7 @@ Frame loop: owned. `stepResidentFrame` runs the resident loop `0x8007A9E8`'s upd
 | `HostSplit` | `game/render/host_split.*` | A near polygon split with slots in the title window when the pool has none; its pieces are host packets (issue 0078) |
 | `title_window` | `game/render/title_window.h` | What lies where in the expansion data window: the zero table, `HostSplit`'s free list and packets |
 | `SlotTables` | `game/render/slot_tables.*` | `0x80023C14` and the list merge `0x80027724`: which objects take a slot table from the pool, the table of zeros the others borrow, and the free slots kept for the nearer list |
+| `PacketRoom` | `game/render/packet_room.*` | The world pass's packet pool, emptied into the host between two drawers before it reaches the polygon slots (psxport `HostPackets::makeRoom`) |
 | `HudSides` | `game/render/hud_sides.*` | The HUD `0x80074F80`: its side elements moved to the wide picture's sides |
 | `MeshDrawers` | `game/render/mesh_drawers.*` | The one entry to the ported mesh bodies: plan, run |
 | `StaticMeshDrawer` | `game/render/static_mesh_drawer.*`, `static_mesh_plan.cpp`, `static_mesh_layout.h` | `0x800100E4`, positive-header meshes |

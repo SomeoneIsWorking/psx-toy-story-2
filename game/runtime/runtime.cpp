@@ -24,6 +24,7 @@
 #include "render/hud_sides.h"
 #include "render/mesh_submitters.h"
 #include "render/ordering_tables.h"
+#include "render/packet_room.h"
 #include "render/panorama_backdrop.h"
 #include "render/slot_tables.h"
 #include "render/slotless_packets.h"
@@ -136,6 +137,7 @@ void Runtime::registerOverrides(Game &game) {
   SlotlessPackets::install(game.core);
   SlotTables::install(game.core);
   HudSides::install(game.core);
+  PacketRoom::install(game.core);
   installWorldDepth(game.core);
   ViewfinderFrame::install(game.core);
   StillPictureMargins::install(game.core);
