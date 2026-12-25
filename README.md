@@ -72,7 +72,7 @@ Pictures at the original 4:3.
 
 ## Known problems
 
-In v0.3.7, the current release:
+In v0.3.8, the current release:
 
 - Nobody has confirmed a full playthrough of this version yet, so something later in the game may still break.
 - Straight lines on large floors and walls can bend as the view moves.
@@ -84,7 +84,7 @@ issue](https://github.com/SomeoneIsWorking/psx-toy-story-2/issues).
 ## Thanks
 
 To [flamespeedy](https://github.com/flamespeedy), a big help to this port, for finding bugs and showing them on video:
-a beaten level that started again, music from other levels, the grey and green squares, flickering scenery in Andy's
+a quick save that was refused, a beaten level that started again, music from other levels, the grey and green squares, flickering scenery in Andy's
 House and in the level select, the kitchen table's missing legs, and Buzz's wings at 60 fps.
 
 To the players who report problems through RecompLauncher, for theirs.
