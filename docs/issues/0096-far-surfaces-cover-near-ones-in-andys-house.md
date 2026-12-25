@@ -53,5 +53,6 @@ A toy whose feet are modelled a little into the surface it stands on (Hamm on th
 | curtains | the pelmet, curtain and window frame over each other | not reproduced (40 views) | not reproduced; depth decides between them |
 | the last picture, a grey strip on the rug | a part of the room below | does not draw it | gone since v0.3.3 (0080); with that search put back, depth hides it too |
 
-Seen: about 400 random camera places in the two rooms, each frame drawn with the setting off and on; six sides of Buzz in each of
-the 15 levels at 16:9; in-betweens at 60 fps on the kitchen table. No view got worse.
+Seen, setting off against on: with the final build, 40 random camera places in the living room, 32 chosen ones in both rooms and
+six sides of Buzz in each of the 15 levels at 16:9; before the second list's rule and 0097, about 500 more random places in both
+rooms, and in-betweens at 60 fps on the kitchen table. No view of the final build is worse with the setting on.
