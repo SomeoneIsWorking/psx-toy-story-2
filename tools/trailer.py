@@ -38,6 +38,7 @@ AT_START = ("aspect", "fps60", "touch_controls")  # read when the game starts: a
 QUIET = {"PSXPORT_TS2_MUSIC_VOLUME": "0"}
 PLAYER = 0x800B2188  # Buzz's record, his position first (game/frame/draw_motion.cpp)
 PORT = 6120
+ANDYS_FILM = "l01in.str"  # as the log names it
 CARD = 14  # presses of Cross, a second apart, that bring a warp into the level
 SETTLE = 4  # game frames between loading a moment and the first picture
 
@@ -46,7 +47,7 @@ Event = tuple[int, str]
 
 @dataclass(frozen=True)
 class Moment:
-    level: int
+    level: int  # 0 is Andy's House
     prepare: tuple[Event, ...] = ()  # commands at a game frame after the arrival
     wait: int = 60  # game frames after the last of them
 
@@ -100,11 +101,11 @@ NEAR = {"PSXPORT_TS2_DISTANT_DETAIL": "0"}
 
 HERE = ((200, "stop"),)
 MOMENTS = {
+    "andy": Moment(0, HERE),
     "garden": Moment(1, HERE),
     "yard": Moment(3, HERE),
     "shop": Moment(6, HERE),
     "space": Moment(7, HERE),
-    "lift": Moment(9, HERE),
     "airport": Moment(13, HERE),
 }
 
@@ -114,14 +115,14 @@ TURN = (*hold("up", 6, 350), *look(60, 130, 14000), *taps("x", 150, 174), *look(
 AIM = (*taps("l1", 10), *look(60, 130, 12000, -8000), *taps("sq", 140), *look(160, 230, -16000, 4000), *taps("sq", 235, 255), *taps("l1", 300))
 DETOUR = ((10, "key f5 tap"), *hold("up", 40, 290), *taps("x", 100, 124), (300, "key f9 tap"), *hold("up", 340, 460), *taps("x", 380, 402))
 # Three of its pictures are one of the take.
-FAR = (*hold("up", 6, 720), *taps("x", *range(80, 700, 90)), *taps("sq", *range(130, 700, 90)))
+FAR = (*hold("up", 6, 720), *hold("left", 250, 290), *taps("x", *range(80, 700, 90)), *taps("sq", *range(130, 700, 90)))
 FAST = ((2, "key 53 down"), *((round(at / 3) + 4, line) for at, line in FAR), (238, "key 53 up"))
 # The buttons in a 1920x1080 picture (game/runtime/controls.cpp).
 JUMP, FIRE, SPIN = "1665 822", "1684 515", "1386 847"
-FINGERS = ((2, "touch 0 tap 330 780"), (30, "touch 0 down 330 780"), (34, "touch 0 move 330 730"), (38, "touch 0 move 330 670"),
+FINGERS = ((2, "touch 0 tap 330 780"), (30, "touch 0 down 330 780"), (34, "touch 0 move 330 730"), (38, "touch 0 move 330 550"),
            *thumb(JUMP, 90, 112), *thumb(FIRE, 170, 190), (215, "touch 2 down 1150 420"),
            *((217 + 2 * step, f"touch 2 move {1150 - 12 * step} 420") for step in range(1, 26)), (270, "touch 2 up 850 420"),
-           *thumb(SPIN, 285), (322, "touch 0 up 330 670"))
+           *thumb(SPIN, 285), (322, "touch 0 up 330 550"))
 
 TAKES = {
     # Widescreen, lives and coins at the sides
@@ -137,14 +138,15 @@ TAKES = {
     # Distant detail, off as on the original and on
     "detail_off": Take("shop", 340, RUN, NEAR, "detail"),
     "detail_on": Take("shop", 340, RUN, pair="detail"),
-    "camera": Take("yard", 420, look(10, 400, 15000)),
+    "camera": Take("andy", 420, look(10, 400, 15000)),
     "aim": Take("space", 340, AIM),
     # Options from the pause menu, then a key changed
     "options": Take("garden", 580, controls(1, 10), alone=True),
     "touch": Take("garden", 330, FINGERS, TOUCH, alone=True),
-    "quick": Take("lift", 470, DETOUR),
+    "quick": Take("andy", 470, DETOUR),
     "speed": Take("space", 240, FAST, fast=True),
     # End cards
+    "end_andy": Take("andy", 420),
     "end_garden": Take("garden", 420),
     "end_airport": Take("airport", 420),
     "end_space": Take("space", 420),
@@ -165,6 +167,7 @@ class Set:
 
     def __init__(self, start: Mapping[str, str], out: Path, size: tuple[int, int]) -> None:
         self.takes = out
+        self.playing = False
         self.scale = size[0] / 1920
         self.half = start.get("fps60") == "0"  # the game shows 30 pictures a second
         with socket.socket() as probe:  # another game would take the commands
@@ -189,18 +192,33 @@ class Set:
         for button in ("left", "right", "up", "down", "x", "o", "sq", "t", "r1", "r2", "l1", "l2"):
             self.film.send(f"release {button}")
 
+    def _enter(self) -> None:
+        """Past the level card, which waits for Cross; in the level it is a jump."""
+        for _ in range(CARD):
+            self.film.wait(60)
+            self.film.send("tap x")
+
+    def _new_game(self) -> None:
+        """Through the films, the title and Andy's House's film. Only a level that followed a film can be quick saved (issue 0093)."""
+        log = self.film.out / "run.log"
+        for turn in range(200):
+            if ANDYS_FILM in log.read_text(errors="replace"):
+                self._enter()
+                return
+            self.film.send("tap x" if turn % 6 else "tap start")
+            time.sleep(1.5)
+        raise RuntimeError("a new game did not begin")
+
     def _arrive(self, level: int) -> None:
-        film = self.film
-        film.send("play")
-        limit = time.monotonic() + 300
-        # a warp starts from a running level: the attract demo is the first, after the films, whose pictures are not counted
-        while "ok" not in (reply := film.send(f"warp level {level}")):
-            if time.monotonic() > limit:
-                raise RuntimeError(reply)
-            time.sleep(1)
-        for _ in range(CARD):  # the level card waits for Cross; in the level it is a jump
-            film.wait(60)
-            film.send("tap x")
+        self.film.send("play")
+        if not self.playing:
+            self._new_game()
+            self.playing = True
+            if level == 0:
+                return
+        if "ok" not in (reply := self.film.send(f"warp level {level}")):
+            raise RuntimeError(reply)
+        self._enter()
 
     def reach(self, name: str) -> Path:
         moment, path = MOMENTS[name], FILMS / "moments" / f"{name}.state"
