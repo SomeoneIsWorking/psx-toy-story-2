@@ -53,6 +53,7 @@ set(TOYSTORY2_RUNTIME_SOURCES
   game/render/mesh_submitters.cpp
   game/render/ordering_tables.cpp
   game/render/panorama_backdrop.cpp
+  game/render/world_depth.cpp
   game/render/world_visibility.cpp
   game/render/distant_detail.cpp
   game/front_end/viewfinder_frame.cpp

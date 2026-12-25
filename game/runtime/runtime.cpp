@@ -28,6 +28,7 @@
 #include "render/slot_tables.h"
 #include "render/slotless_packets.h"
 #include "render/title_window.h"
+#include "render/world_depth.h"
 #include "render/world_visibility.h"
 #include "runtime/controls.h"
 #include "runtime/session.h"
@@ -133,6 +134,7 @@ void Runtime::registerOverrides(Game &game) {
   SlotlessPackets::install(game.core);
   SlotTables::install(game.core);
   HudSides::install(game.core);
+  installWorldDepth(game.core);
   ViewfinderFrame::install(game.core);
   StillPictureMargins::install(game.core);
   game.cardAutosave.setHostOnly(true);

@@ -3,6 +3,7 @@
 #include "core.h"
 #include "emit_memory.h"
 #include "execution_exit.h"
+#include "gte.h"
 #include "native_dispatch.h"
 #include "render/mesh_drawers.h"
 #include "render/mesh_subdividers.h"
@@ -18,6 +19,11 @@ namespace {
 
 constexpr std::uint32_t kScratch = 0x1F800000u;
 
+// World units one of a drawer's view units spans over the static submitter's 32: the rigid drawer's list works in 128.
+constexpr float viewUnit(std::uint32_t submitter) {
+  return submitter == MeshSubmitters::kRigidMeshDrawer ? 4.0f : 1.0f;
+}
+
 // s0..s6 are spilled to the scratchpad before the body.
 void spillSavedRegisters(Core &core) {
   for (std::uint32_t s = 0; s != 7u; ++s) {
@@ -28,6 +34,7 @@ void spillSavedRegisters(Core &core) {
 template <std::uint32_t Submitter> void submit(Core *core) {
   const MeshDrawCall call{
       Submitter, {core->r[4], core->r[5], core->r[6], core->r[7]}, core->r[3], core->r[31], core->r[22]};
+  const psx::cpu::DepthUnit unit(core->gte(), viewUnit(Submitter));
   const psx::present::EmitMemory guest(*core);
   if (!MeshDrawers::plan(guest, call)) {
     if (SlotTables::borrowed(*core)) {
