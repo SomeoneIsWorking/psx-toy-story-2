@@ -115,7 +115,7 @@ TURN = (*hold("up", 6, 350), *look(60, 130, 14000), *taps("x", 150, 174), *look(
 AIM = (*taps("l1", 10), *look(60, 130, 12000, -8000), *taps("sq", 140), *look(160, 230, -16000, 4000), *taps("sq", 235, 255), *taps("l1", 300))
 DETOUR = ((10, "key f5 tap"), *hold("up", 40, 290), *taps("x", 100, 124), (300, "key f9 tap"), *hold("up", 340, 460), *taps("x", 380, 402))
 # Three of its pictures are one of the take.
-FAR = (*hold("up", 6, 720), *hold("left", 250, 290), *taps("x", *range(80, 700, 90)), *taps("sq", *range(130, 700, 90)))
+FAR = (*hold("up", 6, 720), *hold("left", 240, 300), *taps("x", *range(80, 700, 90)), *taps("sq", *range(130, 700, 90)))
 FAST = ((2, "key 53 down"), *((round(at / 3) + 4, line) for at, line in FAR), (238, "key 53 up"))
 # The buttons in a 1920x1080 picture (game/runtime/controls.cpp).
 JUMP, FIRE, SPIN = "1665 822", "1684 515", "1386 847"
