@@ -5,7 +5,7 @@
 #include "resumable_guest_call.h"
 
 #include <cstdint>
-#include <string_view>
+#include <string>
 
 namespace ts2 {
 
@@ -39,9 +39,13 @@ public:
   // Abandon the call with the guest parked in its field barrier; the caller must not advance it again.
   void giveUp();
 
+  // The call for a machine state; a pending one goes on from its last field.
+  void save(psx::platform::BlobWriter &out) const;
+  bool load(Core &core, psx::platform::BlobReader &in, std::string &error);
+
 private:
   psx::cpu::ResumableGuestCall call_{};
-  std::string_view owner_{};
+  std::string owner_;
   std::uint32_t fields_ = 0;
 };
 

@@ -15,6 +15,7 @@
 #include <cstdlib>
 #include <lucent/log.h>
 #include <optional>
+#include <string_view>
 #include <vector>
 
 namespace ts2 {
@@ -46,6 +47,20 @@ std::vector<std::uint8_t> readDiscImage(Core &core, const OverlayModule &module)
     std::copy_n(sector.begin(), count, bytes.begin() + offset);
   }
   return bytes;
+}
+
+// The native owners of a module that was just made resident.
+void installModuleOwners(Core &core, std::string_view module) {
+  // The FMV module gets a native movie player: the retail one streams CD sectors that this port serves
+  // instantly, flooding the audio ring. Scoped to the module's identity, since 0x800D5D20 is shared.
+  if (module == SharedSlotImage::kFmvIdentityName) {
+    session(core).moviePlayer.install(core);
+  }
+  if (module == SharedSlotImage::kMemoryIdentityName) {
+    session(core).memoryScreen.install(core);
+    CardScreen::install(core);
+    session(core).autosave.installOverlayHooks(core);
+  }
 }
 
 void observeFileLoad(Core *core) {
@@ -84,16 +99,7 @@ void observeFileLoad(Core *core) {
     lucent::error("ts2-overlay", "{} image publication refused: {}", slot->module(*module).identityName, why);
     std::abort();
   }
-  // The FMV module gets a native movie player: the retail one streams CD sectors that this port serves
-  // instantly, flooding the audio ring. Scoped to the identity just published, since 0x800D5D20 is shared.
-  if (slot->module(*module).identityName == SharedSlotImage::kFmvIdentityName) {
-    session(*core).moviePlayer.install(*core);
-  }
-  if (slot->module(*module).identityName == SharedSlotImage::kMemoryIdentityName) {
-    session(*core).memoryScreen.install(*core);
-    CardScreen::install(*core);
-    session(*core).autosave.installOverlayHooks(*core);
-  }
+  installModuleOwners(*core, slot->module(*module).identityName);
   const std::optional<psx::cpu::ImageIdentity> identity = slot->activeIdentity();
   if (!identity) {
     lucent::error("ts2-overlay", "published image at 0x{:08X} has no active identity", destination);
@@ -121,7 +127,15 @@ OverlaySlot *OverlayImages::slotAt(std::uint32_t destination) {
 
 void OverlayImages::adopt(Core &core) {
   level_.adopt(core);
+  const std::optional<psx::cpu::ImageIdentity> before = shared_.activeIdentity();
   shared_.adopt(core);
+  const std::optional<psx::cpu::ImageIdentity> shared = shared_.activeIdentity();
+  if (!shared || shared == before) {
+    return; // an unchanged residency keeps its owners
+  }
+  if (const auto image = core.imageCatalog().describe(*shared)) {
+    installModuleOwners(core, image->name);
+  }
 }
 
 bool OverlayImages::levelLoaded(Core &core) const {

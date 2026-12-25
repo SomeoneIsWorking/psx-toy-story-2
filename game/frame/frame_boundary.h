@@ -12,6 +12,7 @@
 #include <array>
 #include <cstddef>
 #include <optional>
+#include <string>
 #include <string_view>
 
 class Core;
@@ -38,16 +39,20 @@ enum class LevelStage : std::uint8_t {
 // State that outlives a step; the boundary is rebuilt every step and only references it.
 class FrameCallState {
 public:
-  explicit FrameCallState(Core &core) : core_(core) {}
-
   FieldCall &fieldCall();
   OuterLoopState &outerLoop() {
     return outerLoop_;
   }
+  [[nodiscard]] bool levelStartPending() const {
+    return residentPreparation_.pending();
+  }
+
+  // Everything here for a machine state. A field added or changed is a new TitleState version.
+  void save(psx::platform::BlobWriter &out) const;
+  bool load(Core &core, psx::platform::BlobReader &in, std::string &error);
 
 private:
   friend class CoreFrameBoundary;
-  Core &core_;
   OuterLoopState outerLoop_{};
   ResidentPreparation residentPreparation_{};
   FieldCall fieldCall_;

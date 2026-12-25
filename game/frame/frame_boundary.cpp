@@ -2,6 +2,7 @@
 
 #include "frame/field_call.h"
 
+#include "blob_codec.h"
 #include "core.h"
 #include "facts/guest_facts.h"
 #include "game.h"
@@ -92,6 +93,41 @@ uint32_t callGuest(Core &core, uint32_t address, const std::array<uint32_t, 4> &
 
 FieldCall &FrameCallState::fieldCall() {
   return fieldCall_;
+}
+
+void FrameCallState::save(psx::platform::BlobWriter &out) const {
+  residentPreparation_.save(out);
+  fieldCall_.save(out);
+  out.value(outerLoop_);
+  out.value(introMovieStep_);
+  out.value(selectionCall_);
+  out.value(queuedScreen_);
+  out.value(levelStage_);
+  out.value(levelStageAfterPrompt_);
+  out.value(levelId_);
+  out.value(levelSelection_);
+  out.value(levelWasComplete_);
+}
+
+bool FrameCallState::load(Core &core, psx::platform::BlobReader &in, std::string &error) {
+  FrameCallState state;
+  if (!state.residentPreparation_.load(core, in, error) || !state.fieldCall_.load(core, in, error)) {
+    return false;
+  }
+  in.array(&state.outerLoop_, 1);
+  in.array(&state.introMovieStep_, 1);
+  in.array(&state.selectionCall_, 1);
+  in.array(&state.queuedScreen_, 1);
+  in.array(&state.levelStage_, 1);
+  in.array(&state.levelStageAfterPrompt_, 1);
+  in.array(&state.levelId_, 1);
+  in.array(&state.levelSelection_, 1);
+  in.array(&state.levelWasComplete_, 1);
+  if (!in.decoded("frame driver", error)) {
+    return false;
+  }
+  *this = std::move(state);
+  return true;
 }
 
 int CoreFrameBoundary::displayFieldQuota() {

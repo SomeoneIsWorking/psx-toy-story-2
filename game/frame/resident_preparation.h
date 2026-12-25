@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <optional>
+#include <string>
 
 class Core;
 
@@ -25,6 +26,10 @@ public:
   [[nodiscard]] bool pending() const {
     return levelStart_.has_value() && levelStart_->pending();
   }
+
+  // The level start for a machine state. The play-loop entry never outlives a step.
+  void save(psx::platform::BlobWriter &out) const;
+  bool load(Core &core, psx::platform::BlobReader &in, std::string &error);
 
 private:
   bool levelLoaded_ = false;

@@ -1,14 +1,17 @@
 #include "frame/field_call.h"
 
+#include "blob_codec.h"
 #include "core.h"
 
 #include <cstdlib>
 #include <lucent/log.h>
+#include <utility>
+#include <vector>
 
 namespace ts2 {
 
 void FieldCall::begin(Core &core, const GuestCall &call) {
-  owner_ = call.owner;
+  owner_ = std::string{call.owner};
   fields_ = 0;
   publishCallArguments(core, call);
   call_.begin(
@@ -52,6 +55,28 @@ FieldCall::Step FieldCall::advance(Core &core) {
 
 void FieldCall::giveUp() {
   call_ = psx::cpu::ResumableGuestCall{};
+}
+
+void FieldCall::save(psx::platform::BlobWriter &out) const {
+  call_.save(out);
+  out.array(owner_.data(), owner_.size());
+  out.u32(fields_);
+}
+
+bool FieldCall::load(Core &core, psx::platform::BlobReader &in, std::string &error) {
+  FieldCall call;
+  if (!call.call_.load(core, in, error)) {
+    return false;
+  }
+  std::vector<std::uint8_t> owner;
+  in.blob(owner);
+  call.owner_.assign(owner.begin(), owner.end());
+  call.fields_ = in.u32();
+  if (!in.decoded("field call", error)) {
+    return false;
+  }
+  *this = std::move(call);
+  return true;
 }
 
 } // namespace ts2

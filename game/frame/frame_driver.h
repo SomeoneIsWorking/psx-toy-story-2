@@ -18,7 +18,7 @@ namespace ts2 {
 // section is replayed for the in-betweens.
 class FrameDriver final : public psx::game::FrameDriver {
 public:
-  explicit FrameDriver(Core &core) : state_(core), warp_(core, state_.outerLoop()), replay_(core) {}
+  explicit FrameDriver(Core &core) : warp_(core, state_.outerLoop()), replay_(core) {}
 
   void stepFrame(Core &core, uint32_t frame) override;
 
@@ -37,7 +37,11 @@ public:
   [[nodiscard]] bool inTitleMenu() {
     return state_.outerLoop().phase == OuterLoopPhase::pollFrontEnd;
   }
-  // A loaded machine state carries no host call: one saved in a level goes on in the level loop. True when it did.
+  // The frame loop's own state, part of a machine state.
+  FrameCallState &calls() {
+    return state_;
+  }
+  // A machine state from before `calls()` was kept: one saved in a level goes on in the level loop. True when it did.
   // `savedInLevel` is empty for a file from before it was kept; the loaded overlays then tell it.
   bool resumeLevel(Core &core, std::optional<bool> savedInLevel);
 

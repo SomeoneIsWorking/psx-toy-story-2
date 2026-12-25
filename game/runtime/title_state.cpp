@@ -8,39 +8,103 @@
 
 #include <lucent/log.h>
 
-namespace ts2 {
+#include <type_traits>
+#include <utility>
 
-bool TitleState::save(psx::platform::BlobWriter &out, std::string &) const {
+namespace ts2 {
+namespace {
+
+constexpr std::uint32_t kPlaybackMode = 0x800A120Cu;
+
+// The native screens, kept as plain bytes: a field added to one is a new version of the section.
+struct Screens {
+  LevelEndScreen levelEnd;
+  MemoryScreen memory;
+  TitleMenu title;
+  CardScreen card;
+  bool yieldAtFieldBarrier = false;
+  bool displayedAtBarrier = false;
+};
+static_assert(std::is_trivially_copyable_v<Screens>);
+
+Screens screensOf(const Session &from) {
+  return {from.levelEndScreen,
+          from.memoryScreen,
+          from.titleMenu,
+          from.cardScreen,
+          from.yieldAtFieldBarrier,
+          from.displayedAtBarrier};
+}
+
+} // namespace
+
+struct TitleState::Resume {
+  FrameCallState calls;
+  Screens screens;
+};
+
+TitleState::TitleState(Core &core) : core_(core) {}
+TitleState::~TitleState() = default;
+
+bool TitleState::save(psx::platform::BlobWriter &out, std::string &error) const {
   auto *driver = core_.game->frameDriverIf<FrameDriver>();
-  out.boolean(driver != nullptr && driver->inLevel(core_));
+  if (driver == nullptr) {
+    error = "no frame driver runs";
+    return false;
+  }
+  driver->calls().save(out);
+  out.value(screensOf(session(core_)));
   return true;
 }
 
 bool TitleState::load(psx::platform::BlobReader &in, std::string &error) {
-  const bool inLevel = in.boolean();
-  if (!in.ok()) {
-    error = "the ts2 section does not say whether a level ran";
+  auto resume = std::make_unique<Resume>();
+  if (!resume->calls.load(core_, in, error)) {
     return false;
   }
-  savedInLevel_ = inLevel;
+  resume->screens = in.value<Screens>();
+  if (!in.decoded("ts2", error)) {
+    return false;
+  }
+  resume_ = std::move(resume);
   return true;
 }
 
 bool TitleState::loadVersion(psx::platform::BlobReader &in, std::uint32_t fileVersion, std::string &error) {
+  resume_.reset();
+  savedInLevel_.reset();
   if (fileVersion == 1u) {
-    savedInLevel_.reset();
     return true;
+  }
+  if (fileVersion == 2u) {
+    savedInLevel_ = in.boolean();
+    return in.decoded("ts2", error);
   }
   return load(in, error);
 }
 
 void TitleState::restored(Core &core) {
-  session(core).overlays.adopt(core);
-  if (auto *driver = core.game->frameDriverIf<FrameDriver>()) {
-    driver->drawReplay().forget();
-    if (!driver->resumeLevel(core, savedInLevel_)) {
-      lucent::warn("state", "saved outside a level: the front end's running screen is not carried and does not resume");
+  Session &own = session(core);
+  own.overlays.adopt(core);
+  auto *driver = core.game->frameDriverIf<FrameDriver>();
+  if (driver == nullptr) {
+    return;
+  }
+  driver->drawReplay().forget();
+  const std::unique_ptr<Resume> resume = std::move(resume_);
+  if (resume) {
+    driver->calls() = std::move(resume->calls);
+    own.levelEndScreen = resume->screens.levelEnd;
+    own.memoryScreen = resume->screens.memory;
+    own.titleMenu = resume->screens.title;
+    own.cardScreen = resume->screens.card;
+    own.yieldAtFieldBarrier = resume->screens.yieldAtFieldBarrier;
+    own.displayedAtBarrier = resume->screens.displayedAtBarrier;
+    if (driver->calls().levelStartPending()) {
+      own.levelStartPresentation.arm(core, static_cast<int>(core.mem_r32(kPlaybackMode)));
     }
+  } else if (!driver->resumeLevel(core, savedInLevel_)) {
+    lucent::warn("state", "saved outside a level by an older version, which did not keep the running screen");
   }
 }
 

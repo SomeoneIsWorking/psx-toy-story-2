@@ -1,9 +1,11 @@
 #include "frame/resident_preparation.h"
 
+#include "blob_codec.h"
 #include "core.h"
 #include "runtime/session.h"
 
 #include <array>
+#include <utility>
 
 namespace ts2 {
 namespace {
@@ -64,6 +66,27 @@ ResidentPreparationProgress ResidentPreparation::step(Core &core, uint32_t level
     std::abort();
   }
   return ResidentPreparationProgress::ready;
+}
+
+void ResidentPreparation::save(psx::platform::BlobWriter &out) const {
+  out.boolean(levelLoaded_);
+  out.boolean(levelStart_.has_value());
+  if (levelStart_) {
+    levelStart_->save(out);
+  }
+}
+
+bool ResidentPreparation::load(Core &core, psx::platform::BlobReader &in, std::string &error) {
+  ResidentPreparation preparation;
+  preparation.levelLoaded_ = in.boolean();
+  if (in.boolean() && !preparation.levelStart_.emplace().load(core, in, error)) {
+    return false;
+  }
+  if (!in.decoded("level start", error)) {
+    return false;
+  }
+  *this = std::move(preparation);
+  return true;
 }
 
 } // namespace ts2

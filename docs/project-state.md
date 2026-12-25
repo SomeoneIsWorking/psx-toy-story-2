@@ -8,8 +8,7 @@ repository `external/toystory2-decomp`.
 emulator. Intended deltas: a standalone native/dynarec product, host-owned finite frame iteration,
 native input and render ownership, true widescreen, interpolated 60 fps.
 
-**Current focus**: 60 fps by draw-section replay (S011, `docs/plans/replay-interpolation.md`): the moving state
-the world pass reads and no track blends yet: the effect pool's sprite positions.
+**Current focus**: defects a player sees (`docs/issues/`).
 
 | ID | Capability | State | Evidence or exact gap |
 |---|---|---|---|
