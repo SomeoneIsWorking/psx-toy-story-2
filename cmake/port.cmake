@@ -51,6 +51,7 @@ set(TOYSTORY2_RUNTIME_SOURCES
   game/render/host_split.cpp
   game/render/mesh_subdividers.cpp
   game/render/mesh_submitters.cpp
+  game/render/near_clip.cpp
   game/render/ordering_tables.cpp
   game/render/panorama_backdrop.cpp
   game/render/world_depth.cpp

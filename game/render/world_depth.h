@@ -12,4 +12,8 @@ namespace ts2 {
 // the table's order.
 void installWorldDepth(Core &core);
 
+// The marked polygons name a depth per vertex, so "Straight textures" is on unless the player turned it off: the
+// console's own mapping bends floor boards and stripes (0068).
+void applyStraightTexturesDefault();
+
 } // namespace ts2

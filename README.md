@@ -13,6 +13,7 @@ Play *Toy Story 2: Buzz Lightyear to the Rescue!* on your PC, from your own Play
   first person, and every key and button can be changed.
 - **One options menu**, from the title screen, the pause menu or Esc, with the picture, sound, camera and controls.
 - **Sharper picture.** 3D is drawn at up to 8 times the original resolution.
+- **Straight textures.** Floor boards and stripes no longer bend with the view. It can be turned off.
 - **Distant detail.** Textures stay sharp at any distance, and surfaces keep their detail further out. It can be turned
   off.
 - **Autosave between levels**, an option in place of the original's save question.

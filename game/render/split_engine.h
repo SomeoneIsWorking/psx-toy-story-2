@@ -89,7 +89,6 @@ protected:
     std::uint32_t packet = 0;
     std::uint32_t bucket = 0;
   };
-  // Nothing for a child that lies offScreen.
   void link(ChildLink child, std::uint32_t command, std::span<const unsigned> corners);
 
   // Fan.
@@ -101,9 +100,9 @@ protected:
 
 private:
   void adoptChildren();
-  // A child with a corner nearer than half the projection distance, where the console's division saturates and puts the
-  // corner too far in: whether all of the child lies past one side of the picture, by where its corners are.
-  bool offScreen(std::span<const unsigned> corners) const;
+  // A child with a corner too near for the console's division, drawn where its corners really are (NearClip). False for
+  // any other, and outside a real world pass.
+  bool drawNear(ChildLink child, std::span<const unsigned> corners) const;
   void drawPiece(ChildLink child, std::uint32_t command, std::span<const unsigned> corners);
   void swapLastCorners(std::uint32_t packet);
 

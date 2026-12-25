@@ -63,7 +63,8 @@ Frame loop: owned. `stepResidentFrame` runs the resident loop `0x8007A9E8`'s upd
 | `PanoramaBackdrop` | `game/render/panorama_backdrop.*` | `0x8003EFD4`, the deferred display's effect mode 2: the level's panorama strip as 64x32 sprites, scrolled by the camera yaw and repeated across `drawnColumns` (retail: -63..511) |
 | `GlowProbe` | `game/render/glow_probe.*` | `0x80040160`: the world pass's light probe readback and glows; a replay reads the strip from VRAM |
 | `WorldVisibility` | `game/render/world_visibility.*` | The world's two visibility lists `0x80020074` (by area) and `0x8001ECD4` (by flag), built with the shown picture's side planes and `DistantDetail`'s reach, and the depth limit `0x8002622C` draws to; at 4:3 with the detail off the guest's own bodies run |
-| `installWorldDepth` | `game/render/world_depth.*` | Which draws psxport tests by depth: scenery, the second list, character parts (issue 0096) |
+| `installWorldDepth` | `game/render/world_depth.*` | Which draws psxport tests by depth: scenery, the second list, character parts (issue 0096); "Straight textures" on by default (0068) |
+| `NearClip` | `game/render/near_clip.*` | A split scenery piece with a corner too near for the console's division, cut where its corners really are (issue 0098) |
 | `DistantDetail` | `game/render/distant_detail.*` | `PSXPORT_TS2_DISTANT_DETAIL`: how far the lit tiles are drawn, and from which depth a polygon takes no packet slot |
 | `SlotlessPackets` | `game/render/slotless_packets.*` | Overrides the world pass `0x8002A070`: polygons without a packet slot, gathered and linked as host packets in their bucket |
 | `HostSplit` | `game/render/host_split.*` | A near polygon split with slots in the title window when the pool has none; its pieces are host packets (issue 0078) |

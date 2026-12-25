@@ -2,6 +2,7 @@
 
 #include "gte.h"
 #include "gte_registers.h"
+#include "render/near_clip.h"
 #include "render/slot_packets.h"
 #include "render/slot_tables.h"
 #include "render/slotless_packets.h"
@@ -10,6 +11,7 @@
 #include "widescreen/resident_widescreen.h"
 
 #include <algorithm>
+#include <array>
 
 namespace ts2 {
 namespace {
@@ -278,54 +280,28 @@ void SplitEngine::releaseWhole(unsigned i) {
   }
 }
 
-bool SplitEngine::offScreen(std::span<const unsigned> corners) const {
-  psx::cpu::Gte &gte = c_.memory().core().gte();
-  const std::int32_t h = static_cast<std::uint16_t>(gte.readControl(psx::gte::kH));
-  const auto saturated = [&](unsigned point) {
-    return MeshCpu::sgn(depth(point)) * 2 <= h;
-  };
-  if (std::ranges::none_of(corners, saturated)) {
+bool SplitEngine::drawNear(ChildLink child, std::span<const unsigned> corners) const {
+  const NearClip clip(c_, f_);
+  const psx::present::EmitMemory &memory = c_.memory();
+  if (memory.hosted() || !session(memory.core()).slotlessPackets.open() ||
+      std::ranges::none_of(corners, [&](unsigned point) {
+        return clip.saturated(depth(point));
+      })) {
     return false;
   }
-  std::array<double, 9> rotation{};
-  for (std::uint32_t i = 0; i != rotation.size(); ++i) {
-    const std::uint32_t word = gte.readControl(psx::gte::kRotation + i / 2u);
-    rotation[i] = static_cast<std::int16_t>(word >> (16u * (i % 2u))) / 4096.0;
+  std::array<NearClip::Corner, 4> at{};
+  for (unsigned k = 0; k != corners.size(); ++k) {
+    at[k] = {vertexOf(corners[k]), depth(corners[k]), c_.loadVertex(c_.t9 + points_[corners[k]].sxy)};
   }
-  const auto offset = [&](std::uint32_t reg) {
-    return static_cast<std::int32_t>(gte.readControl(reg)) / 65536.0;
-  };
-  const ScreenColumns columns = ResidentWidescreenCull::drawnColumns(c_.memory().core());
-  const double left = columns.left - offset(psx::gte::kOfx);
-  const double right = columns.right - offset(psx::gte::kOfx);
-  const double top = -offset(psx::gte::kOfy);
-  const double bottom = kRows - offset(psx::gte::kOfy);
-  // Past the left, right, top or bottom side plane through the eye, each held by every corner so far.
-  std::array<bool, 4> past{true, true, true, true};
-  for (const unsigned point : corners) {
-    const std::uint32_t vertex = vertexOf(point);
-    std::array<double, 3> at{};
-    for (std::uint32_t row = 0; row != 3u; ++row) {
-      at[row] = MeshCpu::sgn(gte.readControl(psx::gte::kTranslationX + row));
-      for (std::uint32_t axis = 0; axis != 3u; ++axis) {
-        at[row] += rotation[row * 3u + axis] * MeshCpu::sgn(c_.lh(vertex + axis * 2u));
-      }
-    }
-    const double x = at[0] * h;
-    const double y = at[1] * h;
-    past[0] = past[0] && x < left * at[2];
-    past[1] = past[1] && x > right * at[2];
-    past[2] = past[2] && y < top * at[2];
-    past[3] = past[3] && y > bottom * at[2];
-  }
-  return std::ranges::find(past, true) != past.end();
+  clip.draw(child.packet, c_.lhu(child.bucket) + c_.a2, std::span(at).first(corners.size()));
+  return true;
 }
 
 // Puts a child on the ordering table at `bucket`, the address of the offset its depth selects, and fills in its
 // corners.
 void SplitEngine::link(ChildLink child, std::uint32_t command, std::span<const unsigned> corners) {
   MeshCpu &c = c_;
-  if (offScreen(corners)) {
+  if (drawNear(child, corners)) {
     return;
   }
   if (c.splitOnHost) {

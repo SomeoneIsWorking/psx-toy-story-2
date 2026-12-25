@@ -24,5 +24,5 @@ At eye (549219, 211796, -141821), towards (538773, 205026, -141064), the piece h
 
 ## Fix
 
-`SplitEngine::offScreen`: a piece with a saturated corner is tested where its corners really lie, against the side planes of the
-picture, and left out when all of it lies past one.
+A piece with a saturated corner is cut where its corners really lie (`NearClip`, issue 0098), so one past the picture's sides
+draws nothing.

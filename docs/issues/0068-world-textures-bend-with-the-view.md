@@ -1,7 +1,7 @@
 ---
 id: 68
 title: World textures bend with the view
-status: open
+status: resolved
 symptom: straight texture lines (floor boards, stripes) turn into waves on large surfaces near the camera
 tags: render
 state_items: S010
@@ -15,8 +15,7 @@ Player report of 2026-12-19 (level index 1). The GPU's texture mapping is affine
 triangle's diagonal; retail hides some of it by splitting near polygons. psxport can texture perspective-correct, but
 only polygons whose draw site is marked for depth.
 
-## Since 0096
-The scenery and the characters are marked, so "Straight textures" works on them. It is off by default.
-
-## Needed
-A look at the levels with it on, then the choice of the default.
+## Fix
+The scenery and the characters are marked for depth (0096), so "Straight textures" works on them, and the title now turns
+it on by default (`applyStraightTexturesDefault`). A saved setting of the player still wins. Seen in every level and boss:
+boards, tiles, fences and roads run straight.

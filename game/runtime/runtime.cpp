@@ -94,7 +94,9 @@ Runtime::Runtime()
     : libgte_({.setGeomOffset = 0x80083CD4u, .setGeomScreen = 0x80083CF4u}),
       vsync_({.entry = kVSync, .queryCounter = facts::kVSyncQueryCounter}), libgpu_(kLibgpu),
       dmaCallbacks_(kDmaCallbackTable), libcd_(kLibcd, kLibcdWorkArea, kCdReadyCallback, {}),
-      pad_({.slot0Buffer = PadOwner::kSlot0Buffer, .slot1Buffer = PadOwner::kSlot1Buffer}) {}
+      pad_({.slot0Buffer = PadOwner::kSlot0Buffer, .slot1Buffer = PadOwner::kSlot1Buffer}) {
+  applyStraightTexturesDefault();
+}
 
 void Runtime::startProgram(Core &core) {
   psx::game::Crt0Boot{kCrt0}.run(core);

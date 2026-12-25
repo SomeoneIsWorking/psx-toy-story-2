@@ -1,11 +1,13 @@
 #include "render/world_depth.h"
 
+#include "config_var.h"
 #include "core.h"
 #include "depth_test.h"
 #include "render/mesh_submitters.h"
 
 #include <array>
 #include <cstdint>
+#include <lucent/log.h>
 
 namespace ts2 {
 namespace {
@@ -46,6 +48,13 @@ void installWorldDepth(Core &core) {
   // The second list's coarse copies stick out past the lit surfaces before them, so they give way to what lies nearer
   // and hide nothing drawn after them.
   core.depthTest.mark(MeshSubmitters::kRigidMeshDrawer, psx::present::DepthOrder::Tested);
+}
+
+void applyStraightTexturesDefault() {
+  lucent::cvar::VarBase *const perspective = lucent::cvar::find("perspective");
+  if (perspective == nullptr || !perspective->apply("true", psx::config::Layer::Default)) {
+    lucent::error("ts2", "the straight textures setting did not take its default");
+  }
 }
 
 } // namespace ts2
