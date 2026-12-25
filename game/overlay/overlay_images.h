@@ -28,7 +28,8 @@ public:
 
   // After a machine state is loaded: both slots hold the images it was saved with.
   void adopt(Core &core);
-  // A level's code is loaded and the front end's MEMORY module is gone from the shared slot.
+  // A level's code is loaded and the front end's MEMORY module is gone from the shared slot. No is not "outside a
+  // level": the module stays there through a level reached by Continue or after an autosave.
   bool levelLoaded(Core &core) const;
 
 private:

@@ -1,9 +1,10 @@
 #include "render/prompt_icons.h"
 
 #include "core.h"
+#include "frame/frame_driver.h"
+#include "game.h"
 #include "gpu_device.h"
 #include "host_input.h"
-#include "runtime/session.h"
 
 #include <algorithm>
 
@@ -112,7 +113,7 @@ std::span<const psx::present::OutlineFont> PromptIcons::fonts(Core &core) {
   }
 
   // The words of the font page belong to the front end's module; a level's code leaves other things there.
-  if (!session(core).overlays.levelLoaded(core)) {
+  if (auto *driver = core.game->frameDriverIf<FrameDriver>(); driver == nullptr || !driver->inLevel(core)) {
     // The title menu is 320 columns wide and draws them as they are.
     const double columns = core.gpuDevice().displayArea().width > kTitleMenuWidth ? kMenuColumns : 1;
     const auto clut = static_cast<std::uint16_t>(core.mem_r16(kMenuFontClut) + kMenuButtonClut);

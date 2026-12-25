@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 
 class Core;
 class Game;
@@ -30,17 +31,17 @@ public:
 
   // In a level's loop, where a machine state saved now resumes.
   [[nodiscard]] bool inLevel(Core &core);
+  // In a level the player plays and is not leaving: not the attract demo, not the fade after an ending.
+  [[nodiscard]] bool playersLevel(Core &core);
   // The title menu runs, where a level's state may take over.
   [[nodiscard]] bool inTitleMenu() {
     return state_.outerLoop().phase == OuterLoopPhase::pollFrontEnd;
   }
   // A loaded machine state carries no host call: one saved in a level goes on in the level loop. True when it did.
-  bool resumeLevel(Core &core);
+  // `savedInLevel` is empty for a file from before it was kept; the loaded overlays then tell it.
+  bool resumeLevel(Core &core, std::optional<bool> savedInLevel);
 
 private:
-  // The guest memory holds a level that is being played.
-  [[nodiscard]] bool levelRuns(Core &core);
-
   FrameCallState state_;
   DevWarp warp_;
   DrawReplay replay_;

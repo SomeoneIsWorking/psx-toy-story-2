@@ -1,6 +1,7 @@
 #include "frame/frame_driver.h"
 
 #include "core.h"
+#include "facts/guest_facts.h"
 #include "frame/resident_frame.h"
 #include "front_end/pause_menu.h"
 #include "game.h"
@@ -29,15 +30,18 @@ void FrameDriver::stepFrame(Core &core, uint32_t frame) {
 }
 
 bool FrameDriver::inLevel(Core &core) {
-  return state_.outerLoop().phase == OuterLoopPhase::resident && levelRuns(core);
+  return state_.outerLoop().phase == OuterLoopPhase::resident &&
+         CoreFrameBoundary(core, state_, replay_).residentActive();
 }
 
-bool FrameDriver::levelRuns(Core &core) {
-  return session(core).overlays.levelLoaded(core) && CoreFrameBoundary(core, state_, replay_).residentActive();
+bool FrameDriver::playersLevel(Core &core) {
+  return inLevel(core) && core.mem_r16(facts::kLoopExitReason) == 0 &&
+         !CoreFrameBoundary(core, state_, replay_).playbackMode();
 }
 
-bool FrameDriver::resumeLevel(Core &core) {
-  if (!levelRuns(core)) {
+bool FrameDriver::resumeLevel(Core &core, std::optional<bool> savedInLevel) {
+  if (!savedInLevel.value_or(session(core).overlays.levelLoaded(core)) ||
+      !CoreFrameBoundary(core, state_, replay_).residentActive()) {
     return false;
   }
   state_.fieldCall().giveUp();

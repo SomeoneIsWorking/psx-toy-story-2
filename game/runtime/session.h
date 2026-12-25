@@ -33,6 +33,8 @@ namespace ts2 {
 // Everything one Core owns outside guest RAM, created with its Game.
 class Session final : public psx::game::TitleSessionState {
 public:
+  explicit Session(Core &core) : titleState(core) {}
+
   GuestMainBoot guestMainBoot;
   GraphicsSync graphicsSync;
   LevelStartPresentation levelStartPresentation;

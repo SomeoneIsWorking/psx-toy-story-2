@@ -138,8 +138,8 @@ void Runtime::registerOverrides(Game &game) {
   game.cardAutosave.setHostOnly(true);
 }
 
-std::unique_ptr<psx::game::TitleSessionState> Runtime::createSession(Game &) {
-  return std::make_unique<Session>();
+std::unique_ptr<psx::game::TitleSessionState> Runtime::createSession(Game &game) {
+  return std::make_unique<Session>(game.core);
 }
 
 std::unique_ptr<psx::game::FrameDriver> Runtime::createFrameDriver(Game &game) {
@@ -195,11 +195,12 @@ const psx::present::OutlineGlyphs *Runtime::outlineGlyphs(Core &core) const {
 }
 
 bool Runtime::quickSaveReady(Core &core) const {
-  return core.game->frameDriverAs<FrameDriver>().inLevel(core);
+  return core.game->frameDriverAs<FrameDriver>().playersLevel(core);
 }
 
 bool Runtime::quickLoadReady(Core &core) const {
-  return quickSaveReady(core) || core.game->frameDriverAs<FrameDriver>().inTitleMenu();
+  auto &driver = core.game->frameDriverAs<FrameDriver>();
+  return driver.inLevel(core) || driver.inTitleMenu();
 }
 
 const psx::ui::MenuSkin *Runtime::menuSkin() const {
