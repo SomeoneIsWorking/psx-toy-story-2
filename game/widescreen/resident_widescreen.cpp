@@ -23,6 +23,12 @@ constexpr std::uint32_t kScreenRectPublisherLeaf = 0x80010000u;
 constexpr std::uint32_t kPublishedLeft = 4; // $a0
 constexpr std::uint32_t kPublishedRight = 5;
 
+// libgte's DivideGT4, which the hierarchical drawer 0x8002B6F0 hands its near quads. It drops a piece that lies past
+// the GTE's screen centre by more than half the width in its DIVPOLYGON4, 0x200 for good.
+constexpr std::uint32_t kDividedQuadLeaf = 0x80084154u;
+constexpr std::uint32_t kDividedQuadWork = 0x38u; // on the stack: its 15th argument
+constexpr std::uint32_t kDividedQuadWidth = 0x4u;
+
 // The retail screen width the subdividers test against (`sltiu ...,0x200`).
 constexpr std::int32_t kRetailColumns = 512;
 // 0x80029614 takes a box within this many columns of the frame as the frame.
@@ -47,11 +53,20 @@ void screenRectPublisherOverride(Core *core) {
       *core, kScreenRectPublisherLeaf, psx::cpu::ExecutionBudget::currentTurn(*core), "screen rect publisher original");
 }
 
+void dividedQuadOverride(Core *core) {
+  const ScreenColumns drawn = ResidentWidescreenCull::drawnColumns(*core);
+  const std::uint32_t work = core->mem_r32(core->r[29] + kDividedQuadWork);
+  core->mem_w32(work + kDividedQuadWidth, static_cast<std::uint32_t>(drawn.right - drawn.left));
+  psx::cpu::callOriginalToReturn(
+      *core, kDividedQuadLeaf, psx::cpu::ExecutionBudget::currentTurn(*core), "divided quad original");
+}
+
 } // namespace
 
 void ResidentWidescreenCull::install(Core &core) {
   psx::cpu::installNativeOverride(core, kObjectCullLeaf, "object-visibility-cull", objectCullOverride);
   psx::cpu::installNativeOverride(core, kScreenRectPublisherLeaf, "screen-rect-publisher", screenRectPublisherOverride);
+  psx::cpu::installNativeOverride(core, kDividedQuadLeaf, "divided-quad-width", dividedQuadOverride);
 }
 
 bool ResidentWidescreenCull::active(const Core &core) {
