@@ -14,6 +14,10 @@ public:
   void install(Core &core);
 
   void enter(Core &core);
+  // A still is up, which Start ends.
+  [[nodiscard]] bool showing() const {
+    return phase_ != Phase::idle;
+  }
 
 private:
   enum class Phase : std::uint8_t { idle, atBarrier };

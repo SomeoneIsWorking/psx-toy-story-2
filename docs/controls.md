@@ -41,19 +41,21 @@ down do something only in the first-person view. There the view follows the mous
 |---|---|---|
 | Move | W A S D, arrows | |
 | Look | mouse | |
-| Jump | Space, K | the thumb, free while W A S D run |
-| Fire Laser | left button, J | under the finger that also aims |
-| Spin, Stomp | Left Shift, L | held to charge with the little finger while running and jumping |
+| Jump | Space | the thumb, free while W A S D run |
+| Fire Laser | left button, J | under the finger that also aims; J for play without the mouse |
+| Spin, Stomp | Left Shift | held to charge with the little finger while running and jumping |
 | First-Person Aim | right button, F | aiming is on the right button in every game with a mouse |
 | Lock On, Status | R, Tab | R beside F, for the next target; Tab is where a PC game shows a status |
 | Turn Camera Left, Right | Q, E | for play without the mouse |
 | Confirm | Enter | Space confirms too: it is the same button. On the pause menu Start closes the menu whatever row is chosen, so Enter is not Pause |
-| Back | Backspace, I | |
-| Pause | P | |
-| Speed Up | the key left of 1 | held; Tab, which other games have for it, is the status here |
+| Back | Esc, Backspace | |
+| Pause | Esc, P | Esc also closes the pause menu, and goes back one step in every menu |
+| Skip a movie or a still | Esc, Enter, Space | what players try; the corner names Enter while one begins |
+| Speed Up | the key left of 1 | held, or switched (Gameplay, Game speed); Tab, which other games have for it, is the status here |
 | Quick Save, Quick Load | F5, F9 | where PC games have them; in a level only (plan 0091) |
 
-J, K, L and I are where versions before had them.
+No key is there because of where its button sits on the pad. Esc opens the game's own pause menu, whose OPTIONS lead to the port's menu
+with the saves and Quit game; on the title it opens the port's menu (`FrameDriver::escapeStep`, psxport plan 0310).
 
 ## Controller
 

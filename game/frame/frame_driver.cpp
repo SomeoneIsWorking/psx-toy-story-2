@@ -34,6 +34,26 @@ bool FrameDriver::inLevel(Core &core) {
          CoreFrameBoundary(core, state_, replay_).residentActive();
 }
 
+psx::input::EscapeStep FrameDriver::escapeStep(Core &core) {
+  using psx::input::EscapeStep;
+  if (inLevel(core)) {
+    if (CoreFrameBoundary(core, state_, replay_).playbackMode()) {
+      return EscapeStep::back(psx::input::kButtonStart); // a press ends the demo
+    }
+    if (pause_menu::isOpen(core)) {
+      return pause_menu::escapeStep(core);
+    }
+    return playersLevel(core) ? EscapeStep::pause(psx::input::kButtonStart) : EscapeStep{};
+  }
+  switch (state_.outerLoop().phase) {
+  case OuterLoopPhase::memoryScreen:
+  case OuterLoopPhase::interactiveSelection:
+    return EscapeStep::back(psx::input::kButtonTriangle);
+  default:
+    return {};
+  }
+}
+
 bool FrameDriver::playersLevel(Core &core) {
   return inLevel(core) && core.mem_r16(facts::kLoopExitReason) == 0 &&
          !CoreFrameBoundary(core, state_, replay_).playbackMode();

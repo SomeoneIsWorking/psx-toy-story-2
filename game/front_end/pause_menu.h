@@ -3,11 +3,17 @@
 // opened.
 #pragma once
 
+#include "escape_key.h"
+
 class Core;
 
 namespace ts2::pause_menu {
 
 void install(Core &core);
+
+// With the menu open: Start closes it from its first page, Triangle leaves the others.
+bool isOpen(Core &core);
+psx::input::EscapeStep escapeStep(Core &core);
 
 // The rows' names, in the program's strings that 0x80074F80 draws the page from.
 void nameRows(Core &core);

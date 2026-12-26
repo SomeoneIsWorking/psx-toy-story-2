@@ -11,15 +11,15 @@ namespace {
 
 using namespace psx::input;
 
-// Jump and Confirm are one button in the game. Start closes the pause menu
-// whatever row is chosen, so Enter is Confirm and P pauses. The first-person view is a press on and a press off; the
+// Jump and Confirm are one button in the game. Start closes the pause menu whatever row is chosen, so Enter is Confirm;
+// Esc pauses (psx::input::EscapeKey), and P too. The first-person view is a press on and a press off; the
 // shooter mode of plan 0079 is to take the right mouse button and the left trigger from it, held.
 constexpr std::array kLayout{
     KeyBinding{"confirm", "Confirm", kButtonCross, {SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER}, {}},
-    KeyBinding{"back", "Back", kButtonTriangle, {SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_I}, {kPadNorth}},
-    KeyBinding{"jump", "Jump", kButtonCross, {SDL_SCANCODE_SPACE, SDL_SCANCODE_K}, {kPadSouth}},
+    KeyBinding{"back", "Back", kButtonTriangle, {SDL_SCANCODE_BACKSPACE}, {kPadNorth}},
+    KeyBinding{"jump", "Jump", kButtonCross, {SDL_SCANCODE_SPACE}, {kPadSouth}},
     KeyBinding{"fire", "Fire Laser", kButtonSquare, {kMouseLeft, SDL_SCANCODE_J}, {kPadRightTrigger, kPadWest}},
-    KeyBinding{"spin", "Spin, Stomp", kButtonCircle, {SDL_SCANCODE_LSHIFT, SDL_SCANCODE_L}, {kPadEast}},
+    KeyBinding{"spin", "Spin, Stomp", kButtonCircle, {SDL_SCANCODE_LSHIFT}, {kPadEast}},
     KeyBinding{
         "aim", "First-Person Aim", kButtonL1, {kMouseRight, SDL_SCANCODE_F}, {kPadLeftTrigger, kPadLeftShoulder}},
     KeyBinding{"lock_on", "Lock On, Status", kButtonR1, {SDL_SCANCODE_R, SDL_SCANCODE_TAB}, {kPadRightShoulder}},

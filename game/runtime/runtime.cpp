@@ -209,6 +209,14 @@ bool Runtime::quickLoadReady(Core &core) const {
   return driver.inLevel(core) || driver.inTitleMenu();
 }
 
+psx::input::EscapeStep Runtime::escapeStep(Core &core) const {
+  return core.game->frameDriverAs<FrameDriver>().escapeStep(core);
+}
+
+bool Runtime::skippable(Core &core) const {
+  return session(core).memoryScreen.showing();
+}
+
 const psx::ui::MenuSkin *Runtime::menuSkin() const {
   return &toystory2_menu::skin;
 }

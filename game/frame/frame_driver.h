@@ -1,6 +1,7 @@
 #pragma once
 
 #include "debug/dev_warp.h"
+#include "escape_key.h"
 #include "frame/draw_replay.h"
 #include "frame/frame_boundary.h"
 #include "game_runtime.h"
@@ -37,6 +38,8 @@ public:
   [[nodiscard]] bool inTitleMenu() {
     return state_.outerLoop().phase == OuterLoopPhase::pollFrontEnd;
   }
+  // What Esc does now (psx::game::GameRuntime::escapeStep).
+  [[nodiscard]] psx::input::EscapeStep escapeStep(Core &core);
   // The frame loop's own state, part of a machine state.
   FrameCallState &calls() {
     return state_;

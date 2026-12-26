@@ -3,6 +3,7 @@
 #include "core.h"
 #include "execution/guest_execution.h"
 #include "frame/draw_replay.h"
+#include "input_binding.h"
 #include "native_dispatch.h"
 #include "options/game_options.h"
 
@@ -17,8 +18,9 @@ constexpr std::uint32_t kUpdate = 0x800742C4u;
 constexpr std::uint32_t kPlaySound = 0x80072C7Cu;
 constexpr std::uint32_t kChooseSound = 0x3Du;
 
-constexpr std::uint32_t kPage = 0x800A1624u; // s16
-constexpr std::uint32_t kRow = 0x800A1564u;  // s16
+constexpr std::uint32_t kPaused = 0x800A10F4u; // the update is the orbit one, with the menu
+constexpr std::uint32_t kPage = 0x800A1624u;   // s16
+constexpr std::uint32_t kRow = 0x800A1564u;    // s16
 constexpr std::uint16_t kMainPage = 0;
 constexpr std::uint16_t kSecondPage = 4; // CONTINUE, EXIT GAME
 constexpr std::uint16_t kExitGameRow = 1;
@@ -75,6 +77,15 @@ void update(Core *core) {
 
 void install(Core &core) {
   psx::cpu::installNativeOverride(core, kUpdate, "pause-menu", update);
+}
+
+bool isOpen(Core &core) {
+  return core.mem_r32(kPaused) != 0;
+}
+
+psx::input::EscapeStep escapeStep(Core &core) {
+  return psx::input::EscapeStep::back(core.mem_r16(kPage) == kMainPage ? psx::input::kButtonStart
+                                                                       : psx::input::kButtonTriangle);
 }
 
 void nameRows(Core &core) {
