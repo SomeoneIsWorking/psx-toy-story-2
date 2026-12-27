@@ -58,10 +58,9 @@ changed under Controls in the options. F11 switches full screen.
 | Spin, hold to charge; stomp in the air | Left Shift | B |
 | First-person view, on and off | Right mouse button or F | Left trigger or left bumper |
 | Lock on to the next target; show lives and coins | R or Tab | Right bumper |
-| Pause | P | Start |
+| Pause | Esc, P | Start |
 | Speed the game up, held | The key left of 1 | None until you set one |
 | Quick save, quick load, in a level | F5, F9 | None until you set one |
-| Pause | Esc | Menu |
 | Options | OPTIONS in the pause menu | The same, or the guide button |
 | Menus: confirm, back | Enter, Backspace | A, Y |
 
