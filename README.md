@@ -11,7 +11,7 @@ Play *Toy Story 2: Buzz Lightyear to the Rescue!* on your PC, from your own Play
 - **60 fps.** The original runs at 30; the frames in between are drawn from the game's own movement.
 - **Mouse, controller and touch controls** made for the game: the mouse or the right stick turns the camera and aims in
   first person, and every key and button can be changed.
-- **One options menu**, from the title screen, the pause menu or Esc, with the picture, sound, camera and controls.
+- **One options menu**, from the title screen or the pause menu, with the picture, sound, camera and controls.
 - **Sharper picture.** 3D is drawn at up to 8 times the original resolution.
 - **Straight textures.** Floor boards and stripes no longer bend with the view. It can be turned off.
 - **Distant detail.** Textures stay sharp at any distance, and surfaces keep their detail further out. It can be turned
@@ -61,7 +61,8 @@ changed under Controls in the options. F11 switches full screen.
 | Pause | P | Start |
 | Speed the game up, held | The key left of 1 | None until you set one |
 | Quick save, quick load, in a level | F5, F9 | None until you set one |
-| Options | Esc | OPTIONS in the menus, or the guide button |
+| Pause | Esc | Menu |
+| Options | OPTIONS in the pause menu | The same, or the guide button |
 | Menus: confirm, back | Enter, Backspace | A, Y |
 
 ## Screenshots
