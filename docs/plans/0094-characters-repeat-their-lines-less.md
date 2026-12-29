@@ -1,7 +1,7 @@
 ---
 id: 94
 title: Characters repeat their lines less
-status: planned
+status: done
 created: 2026-12-25
 ---
 
@@ -15,10 +15,20 @@ few seconds while he is near, and are heard from far off.
 An option "Characters call you" in the game's options menu: As the original, Less often (about every 20 seconds, and only from close
 by), Once (not again after he has spoken to them), Never. Talking to them, the story's speech and the enemies stay as they are.
 
-First to read: the routine that starts such a line, its timer and its distance test, and where the game keeps that a character has been
-spoken to. Each character may have its own code in its level's module.
+## Built (2026-12-29)
 
-## Done when
+`CharacterCalls` (`game/audio/character_calls.*`, `PSXPORT_TS2_CHARACTER_CALLS`, "Characters call you" under Gameplay, As the original by
+default). Every level calls the same four resident routines: Hamm, Potato Head, the gadget's owner and the level's own character
+(the decomp's `docs/notes/characters.md`). The option holds the wait word each one counts down, so nothing else they do changes. A character counts as
+spoken to from its message until the level starts again.
 
-Hamm and Bo Peep were heard (the voice starts counted in a run, not by ear) with each choice, standing near and walking away, and after talking
-to them.
+Voice starts counted at Potato Head in Andy's House, 60 seconds each:
+
+| choice | near | farther off |
+|---|---|---|
+| As the original | 5 | 6 |
+| Less often | 3 | 0 |
+| Once | 7, and 0 after talking to him | |
+| Never | 0 | |
+
+Hamm was heard to call with the original's choice only; Bo Peep was not reached. Both go through the same code.

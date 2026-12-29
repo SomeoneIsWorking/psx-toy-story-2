@@ -50,6 +50,7 @@
 			<pane id="gameplay" title="Gameplay">
 				<select-button open="camera" help="How the camera follows Buzz, and how you turn it."><key>Camera</key></select-button>
 				<select-button open="speed" help="Runs the game faster while you press a key."><key>Game speed</key></select-button>
+				<select-button adjust="title:character_calls" help="How often Hamm, Bo Peep and the others who want something call to Buzz."><key>Characters call you</key><value></value></select-button>
 				<div id="title_settings"></div>
 			</pane>
 

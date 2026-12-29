@@ -117,6 +117,7 @@ void Runtime::registerOverrides(Game &game) {
   cd::FileTransfer::install(game.core);
   RawDecompressor::install(game.core);
   title.soundBank.install(game.core);
+  audio::CharacterCalls::install(game.core);
   title.pad.install(game.core);
   title.stickCamera.install(game.core);
   VisorReflection::install(game.core);
@@ -179,8 +180,13 @@ const psx::present::GuestWidescreenProjection *Runtime::guestWidescreenProjectio
 
 std::span<const psx::game::TitleIntSetting> Runtime::titleIntSettings() const {
   static const std::array kGame = game_options::settings();
-  static const std::array<psx::game::TitleIntSetting, 6> kSettings{
-      kGame[0], kGame[1], kGame[2], rightStickCameraSetting(), noVisorReflectionSetting(), distantDetailSetting()};
+  static const std::array<psx::game::TitleIntSetting, 7> kSettings{kGame[0],
+                                                                   kGame[1],
+                                                                   kGame[2],
+                                                                   rightStickCameraSetting(),
+                                                                   noVisorReflectionSetting(),
+                                                                   distantDetailSetting(),
+                                                                   audio::characterCallsSetting()};
   return kSettings;
 }
 

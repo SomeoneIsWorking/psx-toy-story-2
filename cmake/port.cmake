@@ -6,6 +6,7 @@ include(${PSXPORT_DIR}/cmake/psxport.cmake)
 
 set(TOYSTORY2_RUNTIME_SOURCES
   game/asset/raw_decompressor.cpp
+  game/audio/character_calls.cpp
   game/audio/sound_bank.cpp
   game/boot/guest_main_boot.cpp
   game/boot/graphics_sync.cpp

@@ -51,6 +51,7 @@ Frame loop: owned. `stepResidentFrame` runs the resident loop `0x8007A9E8`'s upd
 | `OverlayImages`, `OverlaySlot` | `game/overlay/overlay_images.*`, `overlay_slot.*` | The LEVEL (`0x800D12C0`) and MEMORY/FMV (`0x800D5D20`) slots: authenticate, publish, retire with invalidation |
 | `LevelSlotImage`, `SharedSlotImage` | `game/overlay/{level,shared}_slot_image.*` | The retail module tables of the two slots |
 | `SoundBankProcessor` | `game/audio/sound_bank.*` | The VAB bank routine `0x8007F108` under the bounded resume loop |
+| `CharacterCalls` | `game/audio/character_calls.*` | `PSXPORT_TS2_CHARACTER_CALLS`: how often Hamm, Mr. Potato Head, the gadget's owner and the level's own character call to Buzz, by the wait word of each of the four guest routines (plan 0094) |
 | `GuestMoviePlayer` | `game/fmv/movie_player.*` | The FMV overlay's player `0x800D7088`: one movie frame per turn, the retail return value |
 | `CardScreen` | `game/front_end/card_screen.*` | The MEMORY overlay's screen of saves `0x800DEF6C` (plan 0075): its wording and the date of a save through the text drawer `0x800E1984`; the opening choice, the confirmations left out and the card waits through the per-iteration flush `0x800E21A4` |
 | `MemoryScreen` | `game/front_end/memory_screen.*` | The MEMORY overlay's still screen `0x800D9704`: one field per turn, Start ends it through its own fade |

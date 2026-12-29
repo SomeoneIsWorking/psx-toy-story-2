@@ -27,6 +27,7 @@ constexpr uint32_t kPlaybackMode = 0x800A120Cu;
 ResidentPreparationProgress ResidentPreparation::step(Core &core, uint32_t level, int playbackMode) {
   if (!levelLoaded_ && !levelStart_.has_value()) {
     levelStart_.emplace();
+    session(core).characterCalls.levelStarts();
     core.mem_w32(kLevelId, level);
     core.mem_w32(kPlaybackMode, static_cast<uint32_t>(playbackMode));
     // Attract routes only: FUN_8007C278's first presentation shows the LOADING card, which the instant CD makes

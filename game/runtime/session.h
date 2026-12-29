@@ -1,5 +1,6 @@
 #pragma once
 
+#include "audio/character_calls.h"
 #include "audio/sound_bank.h"
 #include "boot/graphics_sync.h"
 #include "boot/guest_main_boot.h"
@@ -41,6 +42,7 @@ public:
   LevelStartPresentation levelStartPresentation;
   OverlayImages overlays;
   audio::SoundBankProcessor soundBank;
+  audio::CharacterCalls characterCalls;
   PadOwner pad;
   StickCamera stickCamera;
   LookAim lookAim;
