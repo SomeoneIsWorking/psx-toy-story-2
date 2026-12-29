@@ -17,7 +17,7 @@
 				<select-button open="gameplay" help="The camera, and how fast the game can run."><key>Gameplay</key></select-button>
 				<select-button open="controls" help="Keys, controller buttons and touch controls."><key>Controls</key></select-button>
 				<select-button open="saves" help="Quick saves, and the last automatic saves."><key>Saves</key></select-button>
-				<select-button open="more" help="Debug tools, updates and about this build."><key>More</key></select-button>
+				<select-button open="more" help="About this build, and newer versions."><key>More</key></select-button>
 				<select-button action="close" help="Back to the game."><key>Return</key></select-button>
 				<select-button action="quit" help="Closes the game. Anything since the last save is lost."><key>Quit game</key></select-button>
 			</pane>
@@ -28,17 +28,13 @@
 				<select-button toggle="widescreen" help="How the extra width is filled."><key>Widescreen</key><value></value></select-button>
 				<select-button toggle="ires" help="How finely the game is drawn. Higher is sharper and costs more."><key>Resolution</key><value></value></select-button>
 				<select-button toggle="fps60" help="Draws the frames in between, so motion is twice as smooth."><key>60 fps</key><value></value></select-button>
-				<select-button open="details" help="Far-off things, reflections, edges and textures."><key>Details</key></select-button>
-				<div id="video_readout" class="readout"></div>
+				<select-button open="details" help="Far-off things, reflections and shapes."><key>Details</key></select-button>
 			</pane>
 
 			<pane id="details" title="Details">
 				<select-button adjust="title:distant_detail" help="Far-off things keep their full shape."><key>Distant detail</key><value></value></select-button>
 				<select-button adjust="title:no_visor_reflection" help="Looks through his eyes without his face in the visor."><key>Clear visor</key><value></value></select-button>
 				<select-button toggle="smooth_geometry" help="Rounds off the corners of curved shapes."><key>Smooth shapes</key><value></value></select-button>
-				<select-button toggle="steady_vertices" help="Stops edges from wobbling as the camera moves."><key>Steady edges</key><value></value></select-button>
-				<select-button toggle="perspective" help="Stops floor and wall textures from bending."><key>Straight textures</key><value></value></select-button>
-				<select-button toggle="depth" help="Near things always cover far things."><key>True depth</key><value></value></select-button>
 				<select-button toggle="visual_packs" help="Uses the picture packs you have added."><key>Picture packs</key><value></value></select-button>
 			</pane>
 
@@ -91,6 +87,7 @@
 			</pane>
 
 			<pane id="debug" title="Debug">
+				<div id="video_readout" class="readout"></div>
 				<div id="debug_status" class="readout"></div>
 				<div id="title_debug"></div>
 			</pane>
