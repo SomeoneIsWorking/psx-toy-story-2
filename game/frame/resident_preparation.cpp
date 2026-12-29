@@ -21,6 +21,8 @@ constexpr uint32_t kMainLoopEntry = 0x8007A9E8u;
 // Arguments 0x8007BEC4 reads from guest RAM instead of $a0/$a1.
 constexpr uint32_t kLevelId = 0x800A16A8u;
 constexpr uint32_t kPlaybackMode = 0x800A120Cu;
+// The attract demo's mode: its level card 0x8007C344 fades out by itself, a player's waits for Cross.
+constexpr int kDemoMode = 1;
 
 } // namespace
 
@@ -28,6 +30,9 @@ ResidentPreparationProgress ResidentPreparation::step(Core &core, uint32_t level
   if (!levelLoaded_ && !levelStart_.has_value()) {
     levelStart_.emplace();
     session(core).characterCalls.levelStarts();
+    if (passCard_) {
+      playbackMode = kDemoMode;
+    }
     core.mem_w32(kLevelId, level);
     core.mem_w32(kPlaybackMode, static_cast<uint32_t>(playbackMode));
     // Attract routes only: FUN_8007C278's first presentation shows the LOADING card, which the instant CD makes
@@ -43,6 +48,9 @@ ResidentPreparationProgress ResidentPreparation::step(Core &core, uint32_t level
       return ResidentPreparationProgress::pending;
     }
     session(core).yieldAtFieldBarrier = false;
+    if (std::exchange(passCard_, false)) {
+      core.mem_w32(kPlaybackMode, 0); // the level is the player's
+    }
     // Nonzero: transition cut short by the boot countdown; the main loop skips the entry state (0x8007B230).
     if (levelStart_->result(core) != 0) {
       return ResidentPreparationProgress::finished;

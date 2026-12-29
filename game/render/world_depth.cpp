@@ -47,6 +47,9 @@ void installWorldDepth(Core &core) {
     }
   };
   mark(kScenery);
+  for (const std::uint32_t function : kScenery) {
+    core.depthTest.testsGlass(function);
+  }
   mark(kPartDrawers);
   core.depthTest.fades(kSpriteProjection);
   // The second list's coarse copies stick out past the lit surfaces before them, so they give way to what lies nearer

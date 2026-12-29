@@ -23,8 +23,8 @@ further away and fade in and out.
   over 0x80025E44) and the pickups (0x80044C18) to average depth 3000, where the console ends the coarse copies.
 - The console wakes an actor in 0x8006CE84 and lists only awake ones for drawing, each with its own depth limit (+0x42). The override adds the
   sleeping ones in view for that one call, and takes them out again, so none wakes earlier.
-- Over the last tenth of the distance surfaces, actors and pickups thin out in a dither pattern (psxport `DepthTest::fadeOut`). Not seen yet on an actor
-  that far away.
+- Over the last tenth of the distance surfaces, actors and pickups thin out in a dither pattern (psxport `DepthTest::fadeOut`). Seen 2026-12-29 on an
+  enemy put at those distances: whole at view depth 8000, thinner from 10800, gone at 12000.
 
 ## Left
 

@@ -147,18 +147,15 @@ void scroll(Core &core) {
                static_cast<std::uint32_t>(yawColumn(static_cast<std::int32_t>(core.mem_r32(kAccumulatedYaw)))));
 }
 
-// Retail's one default region is the console frame; a widened picture's is the drawn columns.
-std::vector<Region> regions(Core &core, bool defaultRegion) {
+// The openings the backdrop shows through, the whole frame among them, as wide as the drawn picture shows them.
+std::vector<Region> regions(Core &core) {
   const auto count = static_cast<std::int32_t>(core.mem_r32(kRegionCount));
   std::vector<Region> out;
   for (std::int32_t i = 0; i < count; ++i) {
     const std::uint32_t at = kRegions + static_cast<std::uint32_t>(i) * kRegionBytes;
-    out.push_back({core.mem_r16s(at), core.mem_r16s(at + 2u), core.mem_r16s(at + 4u), core.mem_r16s(at + 6u)});
-  }
-  if (defaultRegion && !out.empty()) {
-    const ScreenColumns columns = ResidentWidescreenCull::drawnColumns(core);
-    out.front().left = columns.left;
-    out.front().right = columns.right;
+    const ScreenColumns columns =
+        ResidentWidescreenCull::widened(core, {.left = core.mem_r16s(at), .right = core.mem_r16s(at + 4u)});
+    out.push_back({columns.left, core.mem_r16s(at + 2u), columns.right, core.mem_r16s(at + 6u)});
   }
   return out;
 }
@@ -292,7 +289,7 @@ void PanoramaBackdrop::run(Core &core) {
     return;
   }
 
-  const std::vector<Region> shown = regions(core, defaultRegion);
+  const std::vector<Region> shown = regions(core);
   Emitter emit(core, frame);
   std::int32_t rowHeight = kTileHeight;
   for (std::int32_t v = 0; v < static_cast<std::int32_t>(core.mem_r32(kStripHeight)); v += kTileHeight) {

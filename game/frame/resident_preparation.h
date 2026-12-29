@@ -21,6 +21,10 @@ public:
   void keepLevelLoaded() {
     levelLoaded_ = true;
   }
+  // A warp: the next level's card goes by without a press.
+  void passCard() {
+    passCard_ = true;
+  }
   ResidentPreparationProgress step(Core &core, uint32_t level, int playbackMode);
   // The level start is suspended between display fields.
   [[nodiscard]] bool pending() const {
@@ -33,6 +37,7 @@ public:
 
 private:
   bool levelLoaded_ = false;
+  bool passCard_ = false;
   std::optional<FieldCall> levelStart_{};
   std::optional<FieldCall> playLoopEntry_{};
 };

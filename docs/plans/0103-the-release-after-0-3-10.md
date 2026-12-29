@@ -21,7 +21,8 @@ The user wants it out (2026-12-27). Nothing is built, tagged or installed yet.
 - An option for how often characters call to Buzz (0094); ground and walls beside the camera that were missing (0105); a dark backing for the letters
   of the pad's buttons (psxport 0318).
 - Enemies, toys and coins shown from further away, fading in and out (0104); steady textures on near surfaces (0106); shelves that no longer
-  flicker (0107).
+  flicker (0107); the skyline whole at the sides of the wide picture (0109);
+  Buzz's visor textured straight (0110).
 - What psxport's main gained since 0.3.10's pin, bb177c41.
 
 Nothing found in main speaks against it.

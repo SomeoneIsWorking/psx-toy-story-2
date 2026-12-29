@@ -339,6 +339,7 @@ void CoreFrameBoundary::selectWarpLevel(uint16_t level) {
   callFiniteInitialization(kPrepareMemoryState, "warp memory-state preparation", kMemoryState);
   callFiniteInitialization(kCommitMemoryState, "warp memory-state commit", kMemoryState);
   core_.mem_w16(kPlaybackLevel, level);
+  state_.residentPreparation_.passCard();
   lucent::info("ts2-frame", "warp selects level index {}, level id 0x{:08X}", level, levelId(level));
 }
 
