@@ -35,7 +35,7 @@
 				<select-button adjust="title:distant_detail" help="How far away the level, enemies and coins are drawn. Far costs more."><key>Draw distance</key><value></value></select-button>
 				<select-button adjust="title:no_visor_reflection" help="Looks through his eyes without his face in the visor."><key>Clear visor</key><value></value></select-button>
 				<select-button toggle="smooth_geometry" help="Rounds off the corners of curved shapes."><key>Smooth shapes</key><value></value></select-button>
-				<select-button toggle="visual_packs" help="Uses the picture packs you have added."><key>Picture packs</key><value></value></select-button>
+				<select-button toggle="visual_packs" help="Uses the installed picture packs."><key>Picture packs</key><value></value></select-button>
 			</pane>
 
 			<pane id="sound" title="Sound">
@@ -44,9 +44,9 @@
 			</pane>
 
 			<pane id="gameplay" title="Gameplay">
-				<select-button open="camera" help="How the camera follows Buzz, and how you turn it."><key>Camera</key></select-button>
-				<select-button open="speed" help="Runs the game faster while you press a key."><key>Game speed</key></select-button>
-				<select-button adjust="title:character_calls" help="How often Hamm, Bo Peep and the others who want something call to Buzz."><key>Characters call you</key><value></value></select-button>
+				<select-button open="camera" help="How the camera follows and turns."><key>Camera</key></select-button>
+				<select-button open="speed" help="Runs the game faster while a key is held."><key>Game speed</key></select-button>
+				<select-button adjust="title:character_calls" help="How often Hamm, Bo Peep and the others who want something call to Buzz."><key>Character calls</key><value></value></select-button>
 				<div id="title_settings"></div>
 			</pane>
 
@@ -56,8 +56,8 @@
 			</pane>
 
 			<pane id="camera" title="Camera">
-				<select-button adjust="title:camera_mode" help="Active swings behind Buzz by itself. Passive leaves it to you."><key>Follow camera</key><value></value></select-button>
-				<select-button adjust="title:right_stick_camera" help="The right stick turns the camera around you."><key>Right stick</key><value></value></select-button>
+				<select-button adjust="title:camera_mode" help="Active swings behind Buzz by itself. Passive stays where it is turned."><key>Follow camera</key><value></value></select-button>
+				<select-button adjust="title:right_stick_camera" help="The right stick turns the camera."><key>Right stick</key><value></value></select-button>
 				<select-button adjust="title:camera_invert_x" help="The right stick turns the other way."><key>Invert right stick</key><value></value></select-button>
 				<select-button adjust="title:mouse_look" help="The mouse turns the camera and aims in first person."><key>Mouse</key><value></value></select-button>
 				<select-button adjust="title:mouse_sensitivity" help="How far a move of the mouse turns Buzz."><key>Mouse speed</key><value></value></select-button>

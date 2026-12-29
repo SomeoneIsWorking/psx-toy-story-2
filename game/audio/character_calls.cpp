@@ -20,7 +20,7 @@ const psx::config::Registration kRegistration{cvCharacterCalls};
 
 const std::array<const char *, 4> kChoices{"As the original", "Less often", "Once", "Never"};
 const psx::game::TitleIntSetting kSetting{.id = "character_calls",
-                                          .label = "Characters call you",
+                                          .label = "Character calls",
                                           .unit = "",
                                           .var = &cvCharacterCalls,
                                           .range = {.min = kOriginal, .max = kNever, .step = 1},
