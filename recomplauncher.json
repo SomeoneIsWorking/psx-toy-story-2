@@ -6,7 +6,7 @@
   "inputs": [
     {
       "id": "game",
-      "label": "Your Toy Story 2 disc (.chd)",
+      "label": "Toy Story 2 disc (.chd)",
       "help": "A .chd image of the original PlayStation disc of Toy Story 2.",
       "formats": [
         {
