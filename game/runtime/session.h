@@ -19,6 +19,7 @@
 #include "input/pad_owner.h"
 #include "overlay/overlay_images.h"
 #include "render/actor_incarnation.h"
+#include "render/distant_actors.h"
 #include "render/distant_detail.h"
 #include "render/hud_sides.h"
 #include "render/packet_room.h"
@@ -54,6 +55,7 @@ public:
   FrameCut frameCut;
   ActorIncarnations actorIncarnations;
   DistantDetail distantDetail;
+  DistantActors distantActors;
   SlotlessPackets slotlessPackets;
   SlotTables slotTables;
   HudSides hudSides;

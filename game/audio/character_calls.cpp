@@ -2,6 +2,7 @@
 
 #include "core.h"
 #include "enhancement_gate.h"
+#include "facts/guest_facts.h"
 #include "native_dispatch.h"
 #include "runtime/session.h"
 
@@ -26,7 +27,6 @@ const psx::game::TitleIntSetting kSetting{.id = "character_calls",
                                           .labels = kChoices};
 
 constexpr std::uint32_t kElapsedFields = 0x800A1174u;
-constexpr std::uint32_t kPlayer = 0x800B2188u;
 constexpr std::uint32_t kActorPool = 0x800C2EA0u;
 constexpr std::uint32_t kActorStride = 0x98u;
 // Opens an actor's message: actor, camera path, text, two angles, what follows.
@@ -39,8 +39,9 @@ constexpr std::int64_t kCloseBy = 0x14000;
 bool closeBy(Core &core, std::uint32_t actor) {
   std::int64_t squared = 0;
   for (std::uint32_t axis = 0; axis < 12u; axis += 4u) {
-    const std::int64_t apart = static_cast<std::int64_t>(static_cast<std::int32_t>(core.mem_r32(kPlayer + axis))) -
-                               static_cast<std::int32_t>(core.mem_r32(actor + axis));
+    const std::int64_t apart =
+        static_cast<std::int64_t>(static_cast<std::int32_t>(core.mem_r32(facts::kPlayer + axis))) -
+        static_cast<std::int32_t>(core.mem_r32(actor + axis));
     squared += apart * apart;
   }
   return squared < kCloseBy * kCloseBy;

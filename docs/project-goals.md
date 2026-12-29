@@ -87,11 +87,12 @@ the arm, the HUD and the crosshair stay, and third-person play is unchanged.
 
 Contributing state: S018.
 
-## G008 — Distant detail
+## G008 — Draw distance
 
 The user asked (2026-12-19) for a mod that stops distant surfaces dropping to low quality. A setting, on by default,
 keeps the detailed surfaces and full-size textures the console gives up a few metres from the camera
-(`docs/plans/0073-distant-detail.md`); off is the console's look.
+(`docs/plans/0073-distant-detail.md`); off is the console's look. On 2026-12-29 the user asked for enemies and objects to show from
+further away too, and to fade in and out (`docs/plans/0104-draw-distance.md`).
 
 Success requires the detail to hold across a level without polygons going missing, and the frame rate kept.
 

@@ -16,9 +16,9 @@
 namespace ts2 {
 namespace {
 
-constexpr double kRows = 240.0;
+constexpr std::int32_t kRows = 240;
 // Past the picture's edge, so a cut lies outside it; and the nearest depth a cut corner takes.
-constexpr double kMargin = 32.0;
+constexpr std::int32_t kMargin = 32;
 constexpr double kNearest = 1.0;
 constexpr std::uint32_t kQuadBit = 0x08000000u;
 
@@ -64,65 +64,147 @@ std::uint32_t byteOf(double value) {
   return static_cast<std::uint32_t>(std::clamp(std::lround(value), 0L, 255L));
 }
 
-} // namespace
+using Vector = std::array<double, 3>;
 
-bool NearClip::saturated(std::uint32_t depth) const {
-  const std::uint32_t h = c_.memory().core().gte().readControl(psx::gte::kH) & 0xFFFFu;
-  return MeshCpu::sgn(depth) * 2 <= static_cast<std::int32_t>(h);
+Vector cross(const Vector &a, const Vector &b) {
+  return {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
 }
 
-void NearClip::draw(std::uint32_t packet, std::uint32_t head, std::span<const Corner> corners) const {
-  Core &core = c_.memory().core();
-  psx::cpu::Gte &gte = core.gte();
-  const double h = gte.readControl(psx::gte::kH) & 0xFFFFu;
-  const auto offset = [&](std::uint32_t reg) {
-    return static_cast<std::int32_t>(gte.readControl(reg)) / 65536.0;
-  };
-  const double centreX = offset(psx::gte::kOfx);
-  const double centreY = offset(psx::gte::kOfy);
-  std::array<double, 9> rotation{};
-  for (std::uint32_t i = 0; i != rotation.size(); ++i) {
-    const std::uint32_t word = gte.readControl(psx::gte::kRotation + i / 2u);
-    rotation[i] = static_cast<std::int16_t>(word >> (16u * (i % 2u))) / 4096.0;
-  }
+double dot(const Vector &a, const Vector &b) {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
 
-  const auto pointOf = [&](unsigned k) {
-    const Corner &corner = corners[k];
-    Point point{.screen = corner.screen, .exact = !saturated(corner.depth)};
-    for (std::uint32_t row = 0; row != 3u; ++row) {
-      double &at = point.value[kX + row];
-      at = MeshCpu::sgn(gte.readControl(psx::gte::kTranslationX + row));
-      for (std::uint32_t axis = 0; axis != 3u; ++axis) {
-        at += rotation[row * 3u + axis] * MeshCpu::sgn(c_.lh(corner.vertex + axis * 2u));
-      }
+Vector minus(const Vector &a, const Vector &b) {
+  return {a[0] - b[0], a[1] - b[1], a[2] - b[2]};
+}
+
+// The sides of the picture from `box`, and the eye.
+std::array<Plane, 5> planesOf(const NearClip::Box &box, double h, double centreX, double centreY) {
+  return {{
+      {0.0, 0.0, 1.0, -kNearest},
+      {h, 0.0, centreX - box.left, 0.0},
+      {-h, 0.0, box.right - centreX, 0.0},
+      {0.0, h, centreY - box.top, 0.0},
+      {0.0, -h, box.bottom - centreY, 0.0},
+  }};
+}
+
+// The corners' indices around the piece: a quad's packet names them in Z order.
+std::span<const unsigned> around(std::size_t corners) {
+  static constexpr std::array<unsigned, 3> kTriangle{0, 1, 2};
+  static constexpr std::array<unsigned, 4> kQuad{0, 1, 3, 2};
+  return corners == 4 ? std::span<const unsigned>(kQuad) : std::span<const unsigned>(kTriangle);
+}
+
+} // namespace
+
+PlacedTexel::PlacedTexel(const MeshCpu::Texel &at) {
+  const double u = std::clamp(std::floor(at.u), 0.0, 255.0);
+  const double v = std::clamp(std::floor(at.v), 0.0, 255.0);
+  word_ = static_cast<std::uint32_t>(u) | (static_cast<std::uint32_t>(v) << 8u);
+  u_ = static_cast<float>(at.u - u);
+  v_ = static_cast<float>(at.v - v);
+}
+
+psx::gte::ProjectedVertex PlacedTexel::carriedBy(const psx::gte::ProjectedVertex &vertex) const {
+  GtePlace place = vertex.place();
+  place.u = u_;
+  place.v = v_;
+  return {vertex.word(), place};
+}
+
+NearClip::NearClip(const MeshCpu &c) : c_(c) {
+  psx::cpu::Gte &gte = c.memory().core().gte();
+  h_ = static_cast<std::int32_t>(gte.readControl(psx::gte::kH) & 0xFFFFu);
+  centreX_ = static_cast<std::int32_t>(gte.readControl(psx::gte::kOfx)) / 65536.0;
+  centreY_ = static_cast<std::int32_t>(gte.readControl(psx::gte::kOfy)) / 65536.0;
+}
+
+bool NearClip::open() const {
+  const psx::present::EmitMemory &memory = c_.memory();
+  return !memory.hosted() && session(memory.core()).slotlessPackets.open();
+}
+
+NearClip::Position NearClip::positionOf(const Corner &corner) const {
+  psx::cpu::Gte &gte = c_.memory().core().gte();
+  Position at{};
+  for (std::uint32_t row = 0; row != 3u; ++row) {
+    at[row] = MeshCpu::sgn(gte.readControl(psx::gte::kTranslationX + row));
+    for (std::uint32_t axis = 0; axis != 3u; ++axis) {
+      const std::uint32_t i = row * 3u + axis;
+      const std::uint32_t word = gte.readControl(psx::gte::kRotation + i / 2u);
+      at[row] +=
+          static_cast<std::int16_t>(word >> (16u * (i % 2u))) / 4096.0 * MeshCpu::sgn(c_.lh(corner.vertex + axis * 2u));
     }
-    const std::uint32_t colour = c_.lw(packet + f_.colour(k));
+  }
+  return at;
+}
+
+NearClip::Box NearClip::picture() const {
+  const ScreenColumns columns = ResidentWidescreenCull::drawnColumns(c_.memory().core());
+  return {.left = columns.left, .right = columns.right, .top = 0, .bottom = kRows};
+}
+
+bool NearClip::shown(std::span<const Corner> corners, const Box &box, bool bothSides) const {
+  std::array<Position, 4> at{};
+  for (unsigned k = 0; k != corners.size(); ++k) {
+    at[k] = positionOf(corners[k]);
+  }
+  // The console's NCLIP sums, each times its three depths; a quad is kept when either half faces the eye.
+  const auto facing = [&](unsigned a, unsigned b, unsigned c) {
+    return dot(at[a], cross(at[b], at[c]));
+  };
+  if (!bothSides) {
+    const bool front = corners.size() == 4 ? facing(2, 1, 0) >= 0.0 || facing(2, 1, 3) < 0.0 : facing(2, 1, 0) >= 0.0;
+    if (!front) {
+      return false;
+    }
+  }
+  std::vector<Point> ring;
+  for (const unsigned k : around(corners.size())) {
+    Point &point = ring.emplace_back();
+    std::ranges::copy(at[k], point.value.begin());
+  }
+  for (const Plane &plane : planesOf(box, h_, centreX_, centreY_)) {
+    ring = cut(ring, plane);
+    if (ring.size() < 3) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool NearClip::blocksView(std::span<const Corner> corners, const Position &watched) const {
+  const Position first = positionOf(corners[0]);
+  const Position normal = cross(minus(positionOf(corners[1]), first), minus(positionOf(corners[2]), first));
+  const double eye = -dot(normal, first);
+  return eye * (eye + dot(normal, watched)) < 0.0;
+}
+
+void NearClip::draw(const Piece &piece, std::uint32_t head) const {
+  Core &core = c_.memory().core();
+  const std::span<const Corner> corners = piece.corners;
+  std::vector<Point> ring;
+  for (const unsigned k : around(corners.size())) {
+    const Corner &corner = corners[k];
+    Point &point = ring.emplace_back();
+    point.screen = corner.screen;
+    point.exact = !saturated(corner.depth);
+    std::ranges::copy(positionOf(corner), point.value.begin());
+    const std::uint32_t colour = piece.words.colour.at(k);
     point.value[kRed] = colour & 0xFFu;
     point.value[kGreen] = (colour >> 8u) & 0xFFu;
     point.value[kBlue] = (colour >> 16u) & 0xFFu;
-    if (f_.textured()) {
-      const std::uint32_t texel = c_.lw(packet + f_.uv(k));
-      point.value[kU] = texel & 0xFFu;
-      point.value[kV] = (texel >> 8u) & 0xFFu;
-    }
-    return point;
-  };
-  // A quad's packet names its corners in Z order.
-  std::vector<Point> ring{pointOf(0), pointOf(1)};
-  if (corners.size() == 4) {
-    ring.push_back(pointOf(3));
+    point.value[kU] = piece.texels.at(k).u;
+    point.value[kV] = piece.texels.at(k).v;
   }
-  ring.push_back(pointOf(2));
 
-  const ScreenColumns columns = ResidentWidescreenCull::drawnColumns(core);
-  const std::array<Plane, 5> planes{{
-      {0.0, 0.0, 1.0, -kNearest},
-      {h, 0.0, centreX - columns.left + kMargin, 0.0},
-      {-h, 0.0, columns.right + kMargin - centreX, 0.0},
-      {0.0, h, centreY + kMargin, 0.0},
-      {0.0, -h, kRows + kMargin - centreY, 0.0},
-  }};
-  for (const Plane &plane : planes) {
+  Box box = picture();
+  box.left -= kMargin;
+  box.right += kMargin;
+  box.top -= kMargin;
+  box.bottom += kMargin;
+  for (const Plane &plane : planesOf(box, h_, centreX_, centreY_)) {
     ring = cut(ring, plane);
     if (ring.size() < 3) {
       return;
@@ -131,20 +213,20 @@ void NearClip::draw(std::uint32_t packet, std::uint32_t head, std::span<const Co
 
   // A depth of the piece's places is the GTE's times the unit its translation carries.
   const GtePlace sample = corners[0].screen.place();
-  const double unit = sample.z / std::max(h / 2.0, static_cast<double>(MeshCpu::sgn(corners[0].depth)));
+  const double unit = sample.z / std::max(h_ / 2.0, static_cast<double>(MeshCpu::sgn(corners[0].depth)));
   const auto screenOf = [&](const Point &point) {
     if (point.exact) {
       return point.screen;
     }
     const double z = point.value[kZ];
     GtePlace place = sample;
-    place.x = static_cast<float>(centreX + point.value[kX] * h / z);
-    place.y = static_cast<float>(centreY + point.value[kY] * h / z);
+    place.x = static_cast<float>(centreX_ + point.value[kX] * h_ / z);
+    place.y = static_cast<float>(centreY_ + point.value[kY] * h_ / z);
     place.z = static_cast<float>(z * unit);
     return psx::gte::ProjectedVertex::nearest(place);
   };
-  const std::uint32_t command = c_.lw(packet + f_.colour(0)) & 0xFF000000u & ~kQuadBit;
-  const std::uint32_t step = f_.stride / 4u;
+  const std::uint32_t command = piece.words.colour[0] & 0xFF000000u & ~kQuadBit;
+  const std::uint32_t step = piece.textured ? 3u : 2u;
   for (std::size_t i = 1; i + 1 < ring.size(); ++i) {
     SlotlessPackets::Packet triangle;
     const std::array<const Point *, 3> points{&ring[0], &ring[i], &ring[i + 1]};
@@ -153,11 +235,12 @@ void NearClip::draw(std::uint32_t packet, std::uint32_t head, std::span<const Co
       triangle.store(k * step,
                      (k == 0 ? command : 0u) | byteOf(value[kRed]) | (byteOf(value[kGreen]) << 8u) |
                          (byteOf(value[kBlue]) << 16u));
-      triangle.storeVertex(k * step + 1u, screenOf(*points[k]));
-      if (f_.textured()) {
+      const PlacedTexel texel({value[kU], value[kV]});
+      triangle.storeVertex(k * step + 1u, texel.carriedBy(screenOf(*points[k])));
+      if (piece.textured) {
         // The first two hold the palette and the texture page.
-        const std::uint32_t page = k < 2 ? c_.lw(packet + f_.uv(k)) & 0xFFFF0000u : 0u;
-        triangle.store(k * step + 2u, page | byteOf(value[kU]) | (byteOf(value[kV]) << 8u));
+        const std::uint32_t page = k < 2 ? piece.words.texel.at(k) & 0xFFFF0000u : 0u;
+        triangle.store(k * step + 2u, page | texel.word());
       }
     }
     session(core).slotlessPackets.put(core, triangle, 3u * step, head, core.active_native_address);

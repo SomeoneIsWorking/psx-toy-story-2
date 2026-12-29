@@ -1,5 +1,8 @@
 #pragma once
 
+#include <array>
+#include <cstdint>
+
 class Core;
 
 namespace ts2 {
@@ -11,6 +14,13 @@ namespace ts2 {
 class WorldVisibility {
 public:
   static void install(Core &core);
+
+  struct Sphere {
+    std::array<double, 3> centre{}; // from the camera, world units
+    double radius = 0;
+  };
+  // Whether the camera, as 0x8002C848 left it, sees any of `sphere` within `depth` through the area it is in.
+  static bool sees(Core &core, std::int32_t area, const Sphere &sphere, double depth);
 };
 
 } // namespace ts2

@@ -7,6 +7,7 @@
 #include "render/mesh_cpu.h"
 #include "render/mesh_format.h"
 #include "render/mesh_subdividers.h"
+#include "render/near_clip.h"
 #include "render/slot_packets.h"
 #include "render/slot_release.h"
 #include "render/slot_tables.h"
@@ -16,6 +17,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 
 namespace ts2 {
 
@@ -77,6 +79,47 @@ const Handler *handlerOf(std::uint32_t opcode) {
 constexpr std::uint32_t kSubdivideNear = 3072u; // bucket offsets past these halve and quarter the texture UVs
 constexpr std::uint32_t kSubdivideFar = 4224u;
 
+constexpr double kViewUnit = 32.0; // of a world position
+
+// 0x8002C848's matrix, as the mesh matrices are: its x row widened.
+constexpr std::uint32_t kCameraMatrix = 0x1F800394u;
+constexpr double kBodyHeight = 4096.0; // of the player's middle over his feet, world units
+
+// Where the player's body is, seen from the camera.
+NearClip::Position playerPosition(const MeshCpu &c) {
+  NearClip::Position apart{};
+  for (std::uint32_t i = 0; i != apart.size(); ++i) {
+    apart.at(i) =
+        static_cast<double>(c.sgn(c.lw(facts::kPlayer + 4u * i))) - c.sgn(c.lw(facts::kCameraPosition + 4u * i));
+  }
+  apart[1] -= kBodyHeight;
+  NearClip::Position at{};
+  for (std::uint32_t i = 0; i != 9u; ++i) {
+    at.at(i / 3u) += c.sgn(c.lh(kCameraMatrix + 2u * i)) / 4096.0 * apart.at(i % 3u) / kViewUnit;
+  }
+  return at;
+}
+
+// What the console's AVSZ gives for the corners' depths.
+std::uint32_t bucketOf(const MeshCpu &c, std::span<const NearClip::Corner> corners) {
+  std::uint32_t sum = 0;
+  for (const NearClip::Corner &corner : corners) {
+    sum += corner.depth;
+  }
+  psx::cpu::Gte &gte = c.memory().core().gte();
+  return ((gte.readControl(corners.size() == 4 ? psx::gte::kZsf4 : psx::gte::kZsf3) & 0xFFFFu) * sum) >> 12u;
+}
+
+// The corners' texture places, by packet corner.
+std::array<MeshCpu::Texel, 4> texelsOf(const PacketWords &words) {
+  std::array<MeshCpu::Texel, 4> at{};
+  for (std::size_t k = 0; k != at.size(); ++k) {
+    const std::uint32_t texel = words.texel.at(k);
+    at.at(k) = {static_cast<double>(texel & 0xFFu), static_cast<double>((texel >> 8u) & 0xFFu)};
+  }
+  return at;
+}
+
 class Walk {
 public:
   Walk(const EmitMemory &memory, const MeshDrawCall &call) : m_(memory), call_(call), c_(memory) {}
@@ -102,15 +145,23 @@ private:
   void rewriteUv(const Handler &handler, std::uint32_t level);
   void release(const Handler &handler, std::uint32_t site);
   Outcome cull(const Handler &handler);
+  bool tooNear(bool quad);
+  bool shownNear(const Handler &handler) const;
+  void drawNear(const Handler &handler, std::uint32_t head) const;
   std::uint32_t textureLevel(const Handler &handler, std::uint32_t bucketOffset) const;
   Outcome drawSlotless(const Handler &handler);
+  bool nearEnoughToSplit(bool quad) const;
   bool splitSlotless(const Handler &handler, const std::array<std::uint32_t, 4> &corners);
   Outcome subdivideOrLink(const Handler &handler);
 
   const EmitMemory &m_;
   const MeshDrawCall &call_;
   MeshCpu c_;
-  bool borrowedTable_ = false;       // zeros that must stay zeros (SlotTables)
+  bool borrowedTable_ = false;   // zeros that must stay zeros (SlotTables)
+  std::optional<NearClip> near_; // while polygons can be drawn from host memory
+  std::array<NearClip::Corner, 4> corners_{};
+  bool tooNear_ = false;             // a corner of the current polygon is
+  NearClip::Position watched_{};     // the player, seen from the camera
   std::int32_t farthestSlotted_ = 0; // the average depth, times 4, from which nothing takes a slot
 };
 
@@ -140,6 +191,60 @@ void Walk::enter() {
   c.a1 <<= 2;
   c.s4 = c.a1 + 1500u;
   c.a1 <<= 1;
+  if (const NearClip clip(c); clip.open()) {
+    near_.emplace(clip);
+    watched_ = playerPosition(c);
+  }
+}
+
+// Keeps the corners of the polygon just projected, in its packet's order, when one is too near for the console's
+// division, which then misplaces it.
+bool Walk::tooNear(bool quad) {
+  if (!near_) {
+    return false;
+  }
+  const MeshCpu &c = c_;
+  const std::uint32_t third = c.gteRead(quad ? psx::gte::kSz0 : psx::gte::kSz1);
+  const std::array<std::uint32_t, 4> depths{
+      c.gteRead(psx::gte::kSz3), c.gteRead(psx::gte::kSz2), quad ? c.gteRead(psx::gte::kSz1) : third, third};
+  if (std::ranges::none_of(depths, [&](std::uint32_t depth) {
+        return near_->saturated(depth);
+      })) {
+    return false;
+  }
+  corners_ = {{{c.t0, depths[0], c_.screen(0)},
+               {c.t1, depths[1], c_.screen(1)},
+               {quad ? c.t3 : c.t2, depths[2], c_.screen(quad ? 3u : 2u)},
+               {c.t2, depths[3], c_.screen(2)}}};
+  return true;
+}
+
+// Whether a polygon the console leaves out is in the picture where its corners really are. One under the near limit
+// stays out where it would stand between the camera and the player.
+bool Walk::shownNear(const Handler &handler) const {
+  const MeshCpu &c = c_;
+  const auto whole = [&](std::uint32_t edge) {
+    return c.sgn(c.lw(edge)) >> 16;
+  };
+  const std::span corners = std::span(corners_).first(handler.shape.quad ? 4 : 3);
+  const NearClip::Box box{
+      .left = whole(kColumnMin), .right = whole(kColumnMax), .top = whole(kRowMin), .bottom = whole(kRowMax)};
+  if (!near_->shown(corners, box, handler.noCull)) {
+    return false;
+  }
+  return c.sgn(bucketOf(c, corners)) >= c.sgn(c.lw(kNearLimit)) || !near_->blocksView(corners, watched_);
+}
+
+void Walk::drawNear(const Handler &handler, std::uint32_t head) const {
+  const PacketShape shape = handler.shape;
+  const std::array<std::uint32_t, 4> vertices{
+      corners_[0].vertex, corners_[1].vertex, corners_[3].vertex, corners_[2].vertex};
+  const PacketWords words = packetWords(m_, shape, c_.s0, vertices, 0);
+  near_->draw({.corners = std::span(corners_).first(shape.quad ? 4 : 3),
+               .words = words,
+               .texels = texelsOf(words),
+               .textured = shape.textured},
+              head);
 }
 
 // The command's texture word: the page words every textured packet reads, and whether the packet's UVs may be
@@ -360,8 +465,14 @@ Walk::Outcome Walk::primitive(const Handler &handler, std::uint32_t stride) {
   } else {
     projectTriangle(stride);
   }
+  tooNear_ = tooNear(quad);
   const bool culled = quad ? culledQuad(handler) : culledTriangle();
   if (culled || outOfDepth(quad)) {
+    if (tooNear_ && shownNear(handler)) {
+      const std::uint32_t nearest = c.lw(kNearLimit);
+      const std::uint32_t depth = std::max(nearest, bucketOf(c, std::span(corners_).first(quad ? 4 : 3)));
+      drawNear(handler, c.lhu(c.s1 + std::min(depth << 2, c.s5 - 4u)) + c.a2);
+    }
     return cull(handler);
   }
   return place(handler);
@@ -443,15 +554,20 @@ std::uint32_t Walk::textureLevel(const Handler &handler, std::uint32_t bucketOff
   return c_.sgn(bucketOffset - kSubdivideNear) <= 0 ? 0u : (c_.sgn(bucketOffset - kSubdivideFar) <= 0 ? 1u : 2u);
 }
 
+bool Walk::nearEnoughToSplit(bool quad) const {
+  const MeshCpu &c = c_;
+  // An edge is split when its two depths sum to less than a1.
+  std::uint32_t nearest = std::min({c.gteRead(psx::gte::kSz1), c.gteRead(psx::gte::kSz2), c.gteRead(psx::gte::kSz3)});
+  if (quad) {
+    nearest = std::min(nearest, c.gteRead(psx::gte::kSz0));
+  }
+  return c.sgn(nearest * 2u - c.a1) < 0;
+}
+
 // A slotless primitive near enough to be split, split from host memory. False when it is to be drawn whole.
 bool Walk::splitSlotless(const Handler &handler, const std::array<std::uint32_t, 4> &corners) {
   MeshCpu &c = c_;
-  // An edge is split when its two depths sum to less than a1.
-  std::uint32_t nearest = std::min({c.gteRead(psx::gte::kSz1), c.gteRead(psx::gte::kSz2), c.gteRead(psx::gte::kSz3)});
-  if (handler.shape.quad) {
-    nearest = std::min(nearest, c.gteRead(psx::gte::kSz0));
-  }
-  if (c.sgn(nearest * 2u - c.a1) >= 0 || !HostSplit::available(c)) {
+  if (!nearEnoughToSplit(handler.shape.quad) || !HostSplit::available(c)) {
     return false;
   }
   const std::uint32_t slot = c.t9;
@@ -462,7 +578,15 @@ bool Walk::splitSlotless(const Handler &handler, const std::array<std::uint32_t,
     c.sb(kLodChanged, 0);
     c.t9 = kVertices;
     c.ra = handler.sites.subdivide;
+    if (handler.shape.textured) {
+      std::array<MeshCpu::Texel, 4> texels = texelsOf(packetWords(m_, handler.shape, c.s0, corners, 0));
+      if (handler.shape.quad) {
+        std::swap(texels[2], texels[3]); // around the quad
+      }
+      c.texels = texels;
+    }
     handler.subdivide(c);
+    c.texels.reset();
   }
   c.t9 = slot;
   return c.v0 != 0u;
@@ -482,8 +606,12 @@ Walk::Outcome Walk::drawSlotless(const Handler &handler) {
       .xy = {c.screen(0), c.screen(1), c.screen(shape.quad ? 3u : 2u), c.screen(2)},
       .site = call_.drawer,
   };
-  if (!splitSlotless(handler, polygon.corners) && !session(m_.core()).slotlessPackets.add(m_, polygon)) {
-    return Outcome::Dropped;
+  if (!splitSlotless(handler, polygon.corners)) {
+    if (tooNear_) {
+      drawNear(handler, polygon.head);
+    } else if (!session(m_.core()).slotlessPackets.add(m_, polygon)) {
+      return Outcome::Dropped;
+    }
   }
   c.sw(kDrawn, 0);
   cull(handler);
@@ -543,6 +671,10 @@ Walk::Outcome Walk::subdivideOrLink(const Handler &handler) {
     c.at = c.t1;
     c.a3 = c.t2;
   }
+  if (tooNear_) {
+    drawNear(handler, c.at);
+    return Outcome::Linked;
+  }
   const PacketShape shape = handler.shape;
   const std::array<psx::gte::ProjectedVertex, 4> xy{
       c.screen(0), c.screen(1), c.screen(shape.quad ? 3u : 2u), c.screen(2)};
@@ -556,6 +688,11 @@ Walk::Outcome Walk::place(const Handler &handler) {
     return drawSlotless(handler);
   }
   if (c.sgn(c.at) >= farthestSlotted_ && drawSlotless(handler) == Outcome::Handled) {
+    return Outcome::Handled;
+  }
+  // The console's split rounds a new corner's texture place to a whole texel, so a surface shifts as it splits.
+  if (near_ && handler.shape.textured && nearEnoughToSplit(handler.shape.quad) &&
+      drawSlotless(handler) == Outcome::Handled) {
     return Outcome::Handled;
   }
   c.v0 += 2u;

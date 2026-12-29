@@ -10,6 +10,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 
 namespace ts2 {
 
@@ -37,6 +38,14 @@ public:
     const std::uint32_t word = screenWord(i);
     return screen_[i].word() == word ? screen_[i] : psx::gte::ProjectedVertex::whole(word);
   }
+
+  struct Texel {
+    double u = 0;
+    double v = 0;
+  };
+  // The texture places of the corners about to be split, around the polygon, unrounded; none for a split the guest
+  // calls. The splitter takes them.
+  std::optional<std::array<Texel, 4>> texels;
 
   // Set when a path without a native body is reached; the registers and memory are then meaningless.
   bool unported = false;

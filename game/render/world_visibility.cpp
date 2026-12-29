@@ -51,6 +51,10 @@ constexpr std::uint32_t kGroupSkips = 0x26u; // per buffer: passes to skip after
 // 0x80027724 merges a list with the last one through two arrays of 256 entries on its stack.
 constexpr std::size_t kListLimit = 250;
 
+// 0x8002C848's matrix, its x row widened by the console's pixel shape.
+constexpr std::uint32_t kCameraMatrix = 0x1F800394u;
+constexpr double kCameraWiden = 512.0 / 320.0;
+
 constexpr double kOne = 4096.0;
 constexpr double kConsoleHalfWidth = 256.0;
 constexpr double kConsoleHalfHeight = 120.0;
@@ -108,6 +112,21 @@ std::int64_t squaredRange(std::int32_t distance) {
   return range * range;
 }
 
+std::array<double, 3> turned(const View &view, const std::array<double, 3> &from) {
+  std::array<double, 3> at{};
+  for (std::size_t row = 0; row != 3; ++row) {
+    for (std::size_t i = 0; i != 3; ++i) {
+      at[row] += view.rows[row][i] * from[i];
+    }
+  }
+  return at;
+}
+
+bool inside(double side, double depth, double low, double high, double radius) {
+  return side >= low * depth - radius * std::sqrt(1.0 + low * low) &&
+         side <= high * depth + radius * std::sqrt(1.0 + high * high);
+}
+
 class Lists {
 public:
   Lists(Core &core, std::uint32_t eye, double backdropDepth)
@@ -130,7 +149,8 @@ public:
     const std::int64_t dz = from[2] >> 4;
     const std::int64_t r = radius >> 4;
     const std::int64_t distance = dx * dx - r * r + dz * dz;
-    const std::array<double, 3> at = turned(view, from);
+    const std::array<double, 3> at =
+        turned(view, {static_cast<double>(from[0]), static_cast<double>(from[1]), static_cast<double>(from[2])});
     if (at[2] + radius <= 0.0 || !inside(at[0], at[2], view.sides.left, view.sides.right, radius) ||
         !inside(at[1], at[2], view.sides.top, view.sides.bottom, radius)) {
       return;
@@ -178,20 +198,6 @@ public:
   }
 
 private:
-  static std::array<double, 3> turned(const View &view, const std::array<std::int32_t, 3> &from) {
-    std::array<double, 3> at{};
-    for (std::size_t row = 0; row != 3; ++row) {
-      for (std::size_t i = 0; i != 3; ++i) {
-        at[row] += view.rows[row][i] * from[i];
-      }
-    }
-    return at;
-  }
-  static bool inside(double side, double depth, double low, double high, std::int32_t radius) {
-    return side >= low * depth - radius * std::sqrt(1.0 + low * low) &&
-           side <= high * depth + radius * std::sqrt(1.0 + high * high);
-  }
-
   // Drops the farthest of the extra objects past what the merge holds.
   void limit(bool far) {
     std::size_t held = 0;
@@ -301,6 +307,7 @@ void drawObjects(Core *core) {
   const std::uint32_t retail = core->mem_r32(facts::kDepthLimit);
   const auto distance = static_cast<std::int32_t>(retail);
   session(*core).distantDetail.drawTo(distance);
+  DistantDetail::fade(*core);
   const SlotTables::Reserve reserve(session(*core).slotTables);
   core->mem_w32(facts::kDepthLimit, static_cast<std::uint32_t>(DistantDetail::reach(distance)));
   psx::cpu::callOriginalToReturn(*core, kDrawObjects, psx::cpu::ExecutionBudget::currentTurn(*core), "world objects");
@@ -308,6 +315,25 @@ void drawObjects(Core *core) {
 }
 
 } // namespace
+
+bool WorldVisibility::sees(Core &core, std::int32_t area, const Sphere &sphere, double depth) {
+  if (area < 0 || area >= signedWord(core, kAreaCount)) {
+    return false;
+  }
+  const std::uint32_t record = kAreas + static_cast<std::uint32_t>(area) * kAreaBytes;
+  if (core.mem_r8(record) == 0) {
+    return false;
+  }
+  const Sides sides = core.mem_r8(record + 3u) != 0 ? boxSides(core, record + 4u) : pictureSides(core);
+  View view = viewOf(readMatrix(core, kCameraMatrix), sides);
+  for (double &value : view.rows[0]) {
+    value /= kCameraWiden;
+  }
+  const std::array<double, 3> at = turned(view, sphere.centre);
+  return at[2] + sphere.radius > 0.0 && at[2] - sphere.radius < depth &&
+         inside(at[0], at[2], sides.left, sides.right, sphere.radius) &&
+         inside(at[1], at[2], sides.top, sides.bottom, sphere.radius);
+}
 
 void WorldVisibility::install(Core &core) {
   psx::cpu::installNativeOverride(core, kAreaWalk, "world-visibility-areas", areaWalk);

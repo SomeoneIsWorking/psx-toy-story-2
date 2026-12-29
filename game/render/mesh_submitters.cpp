@@ -19,10 +19,16 @@ namespace {
 
 constexpr std::uint32_t kScratch = 0x1F800000u;
 
+constexpr std::uint32_t kCoarse = MeshSubmitters::kRigidMeshDrawer;
+
 // World units one of a drawer's view units spans over the static submitter's 32: the rigid drawer's list works in 128.
 constexpr float viewUnit(std::uint32_t submitter) {
-  return submitter == MeshSubmitters::kRigidMeshDrawer ? 4.0f : 1.0f;
+  return submitter == kCoarse ? 4.0f : 1.0f;
 }
+
+// A coarse copy lies in the plane of the lit tiles over it, a few view units before or behind them, which the depth
+// test leaves to the order of the two: it is put this much further back, past the test's contact and its own rounding.
+constexpr float kCoarseBehind = 20.0f;
 
 // s0..s6 are spilled to the scratchpad before the body.
 void spillSavedRegisters(Core &core) {
@@ -34,7 +40,7 @@ void spillSavedRegisters(Core &core) {
 template <std::uint32_t Submitter> void submit(Core *core) {
   const MeshDrawCall call{
       Submitter, {core->r[4], core->r[5], core->r[6], core->r[7]}, core->r[3], core->r[31], core->r[22]};
-  const psx::cpu::DepthUnit unit(core->gte(), viewUnit(Submitter));
+  const psx::cpu::DepthUnit unit(core->gte(), viewUnit(Submitter), Submitter == kCoarse ? -kCoarseBehind : 0.0f);
   const psx::present::EmitMemory guest(*core);
   if (!MeshDrawers::plan(guest, call)) {
     if (SlotTables::borrowed(*core)) {

@@ -35,6 +35,9 @@ constexpr std::array kPartDrawers{
     0x80083F14u,
 };
 
+// RotAverage4: places the corners of the pickups' sprites.
+constexpr std::uint32_t kSpriteProjection = 0x80084024u;
+
 } // namespace
 
 void installWorldDepth(Core &core) {
@@ -45,6 +48,7 @@ void installWorldDepth(Core &core) {
   };
   mark(kScenery);
   mark(kPartDrawers);
+  core.depthTest.fades(kSpriteProjection);
   // The second list's coarse copies stick out past the lit surfaces before them, so they give way to what lies nearer
   // and hide nothing drawn after them.
   core.depthTest.mark(MeshSubmitters::kRigidMeshDrawer, psx::present::DepthOrder::Tested);

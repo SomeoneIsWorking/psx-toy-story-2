@@ -139,6 +139,7 @@ void Runtime::registerOverrides(Game &game) {
   SlotTables::install(game.core);
   HudSides::install(game.core);
   PacketRoom::install(game.core);
+  DistantActors::install(game.core);
   installWorldDepth(game.core);
   ViewfinderFrame::install(game.core);
   StillPictureMargins::install(game.core);

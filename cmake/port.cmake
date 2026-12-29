@@ -61,6 +61,7 @@ set(TOYSTORY2_RUNTIME_SOURCES
   game/front_end/viewfinder_frame.cpp
   game/front_end/still_picture_margins.cpp
   game/render/packet_room.cpp
+  game/render/distant_actors.cpp
   game/render/prompt_icons.cpp
   game/render/quad_split.cpp
   game/render/quad_split_attributes.cpp

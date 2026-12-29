@@ -22,11 +22,11 @@ constexpr std::array<PointSlot, 9> kPoints{{
     {118, 68, 4, true},
     {126, 72, 8, true},
     {134, 76, 12, true},
-    {44, 80, 104, false},
-    {48, 84, 112, false},
-    {52, 88, 120, false},
-    {56, 92, 128, false},
-    {60, 96, 136, false},
+    {44, 80, 104, false, C0, C1},
+    {48, 84, 112, false, C1, C2},
+    {52, 88, 120, false, C2, C3},
+    {56, 92, 128, false, C3, C0},
+    {60, 96, 136, false, C1, C3},
 }};
 
 // A quarter of the quad: its ring, and the bits of the point mask it needs on screen. Children come in the
@@ -35,6 +35,9 @@ struct Quarter {
   std::array<unsigned, 4> ring;
   std::uint32_t mask;
 };
+constexpr std::array<unsigned, 4> packetOrder(const Quarter &q) {
+  return {q.ring[0], q.ring[1], q.ring[3], q.ring[2]};
+}
 constexpr std::array<Quarter, 4> kQuarters{{
     {{C0, M01, X, M30}, 0xC8u},
     {{M01, C1, M12, X}, 0xA4u},
@@ -198,7 +201,8 @@ void QuadSplit::quarters() {
 void QuadSplit::quarter(unsigned i) {
   MeshCpu &c = c_;
   const Quarter &q = kQuarters[i];
-  if (!visible(q.mask)) {
+  const std::array<unsigned, 4> corners = packetOrder(q);
+  if (!visible(q.mask) && !shownNear(corners)) {
     cullQuarter(i);
     return;
   }
@@ -222,8 +226,7 @@ void QuadSplit::drawWhole(unsigned i, const Quarter &q) {
   c.at += depth(q.ring[2]);
   const std::uint32_t sum = c.at + depth(q.ring[3]);
   releaseWhole(i);
-  const std::array<unsigned, 4> corners{q.ring[0], q.ring[1], q.ring[3], q.ring[2]};
-  link({.packet = packet, .bucket = ((sum >> 2) & 0xFFFCu) + c.s1}, f_.quadCommand, corners);
+  link({.packet = packet, .bucket = ((sum >> 2) & 0xFFFCu) + c.s1}, f_.quadCommand, packetOrder(q));
 }
 
 // The fan: each child sits on one edge of the quad.

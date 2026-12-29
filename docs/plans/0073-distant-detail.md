@@ -7,6 +7,8 @@ created: 2026-12-22
 
 # 0073 — Distant detail
 
+The setting is called "Draw distance" since 2026-12-29 (plan 0104).
+
 Asked for by the user (2026-12-19): a mod that keeps distant surfaces at full quality. A setting, on by default:
 
 - the lit, textured tiles of a surface stay drawn as far as the console draws anything, instead of giving way to the

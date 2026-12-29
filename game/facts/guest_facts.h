@@ -38,6 +38,11 @@ inline constexpr uint32_t kDepthLimit = 0x800A135Cu;
 inline constexpr uint32_t kTexturePages = 0x800CD200u;
 inline constexpr uint32_t kTexturePageTableBytes = 0x200u;
 
+// Buzz's record, which opens with his position, three s32.
+inline constexpr uint32_t kPlayer = 0x800B2188u;
+// The camera's position, three s32 (0x8002C848).
+inline constexpr uint32_t kCameraPosition = 0x1F800374u;
+
 // VSync(-1) returns this word (0x8008866C lw 0x800A0000-0x2AC); the frame driver mirrors the host field count.
 inline constexpr uint32_t kVSyncQueryCounter = 0x8009FD54u;
 

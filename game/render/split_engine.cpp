@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <array>
+#include <numeric>
 
 namespace ts2 {
 namespace {
@@ -55,6 +56,16 @@ void SplitEngine::saveFrame() {
   const std::array<std::uint32_t, 6> saved{c.a0, c.a1, c.s0, c.s2, c.s5, c.s6};
   for (unsigned i = 0; i != saved.size(); ++i) {
     c.sw(c.t9 + split_frame::kSaved + 4u * i, saved[i]);
+  }
+  if (c.texels) {
+    std::array<MeshCpu::Texel, 9> &at = texels_.emplace();
+    std::copy_n(c.texels->begin(), corners_, at.begin());
+    for (unsigned i = corners_; i != points_.size(); ++i) {
+      const MeshCpu::Texel &from = at.at(points_[i].from);
+      const MeshCpu::Texel &to = at.at(points_[i].to);
+      at.at(i) = {std::midpoint(from.u, to.u), std::midpoint(from.v, to.v)};
+    }
+    c.texels.reset();
   }
 }
 
@@ -259,8 +270,15 @@ bool SplitEngine::subdivideChild(unsigned i, std::span<const unsigned> ring) {
   for (unsigned k = 0; k != ring.size(); ++k) {
     c.sw(c.t9 + split_frame::kVertices + 4u * k, vertices[k]);
   }
+  if (texels_) {
+    std::array<MeshCpu::Texel, 4> &corners = c.texels.emplace();
+    for (unsigned k = 0; k != ring.size(); ++k) {
+      corners.at(k) = texels_->at(ring[k]);
+    }
+  }
   c.ra = f_.sites.subdivide[i];
   f_.subdivide(c);
+  c.texels.reset();
   c.t9 -= split_frame::kSize;
   c.t0 = c.s0;
   c.t1 = c.s2;
@@ -280,20 +298,42 @@ void SplitEngine::releaseWhole(unsigned i) {
   }
 }
 
-bool SplitEngine::drawNear(ChildLink child, std::span<const unsigned> corners) const {
-  const NearClip clip(c_, f_);
-  const psx::present::EmitMemory &memory = c_.memory();
-  if (memory.hosted() || !session(memory.core()).slotlessPackets.open() ||
-      std::ranges::none_of(corners, [&](unsigned point) {
+std::array<NearClip::Corner, 4> SplitEngine::nearCorners(std::span<const unsigned> corners) const {
+  std::array<NearClip::Corner, 4> at{};
+  for (unsigned k = 0; k != corners.size(); ++k) {
+    at.at(k) = {vertexOf(corners[k]), depth(corners[k]), c_.loadVertex(c_.t9 + points_[corners[k]].sxy)};
+  }
+  return at;
+}
+
+bool SplitEngine::shownNear(std::span<const unsigned> corners) const {
+  const NearClip clip(c_);
+  if (!clip.open() || std::ranges::none_of(corners, [&](unsigned point) {
         return clip.saturated(depth(point));
       })) {
     return false;
   }
-  std::array<NearClip::Corner, 4> at{};
-  for (unsigned k = 0; k != corners.size(); ++k) {
-    at[k] = {vertexOf(corners[k]), depth(corners[k]), c_.loadVertex(c_.t9 + points_[corners[k]].sxy)};
+  const std::array<NearClip::Corner, 4> at = nearCorners(corners);
+  return clip.shown(std::span(at).first(corners.size()), clip.picture(), true);
+}
+
+bool SplitEngine::drawNear(ChildLink child, std::span<const unsigned> corners) const {
+  const NearClip clip(c_);
+  if (!clip.open() || std::ranges::none_of(corners, [&](unsigned point) {
+        return clip.saturated(depth(point));
+      })) {
+    return false;
   }
-  clip.draw(child.packet, c_.lhu(child.bucket) + c_.a2, std::span(at).first(corners.size()));
+  const std::array<NearClip::Corner, 4> at = nearCorners(corners);
+  NearClip::Piece piece{.corners = std::span(at).first(corners.size()), .words = {}, .textured = f_.textured()};
+  for (unsigned k = 0; k != corners.size(); ++k) {
+    piece.words.colour.at(k) = c_.lw(child.packet + f_.colour(k));
+    piece.words.texel.at(k) = piece.textured ? c_.lw(child.packet + f_.uv(k)) : 0u;
+    piece.texels.at(k) = texels_ ? texels_->at(corners[k])
+                                 : MeshCpu::Texel{static_cast<double>(piece.words.texel.at(k) & 0xFFu),
+                                                  static_cast<double>((piece.words.texel.at(k) >> 8u) & 0xFFu)};
+  }
+  clip.draw(piece, c_.lhu(child.bucket) + c_.a2);
   return true;
 }
 
@@ -332,7 +372,15 @@ void SplitEngine::drawPiece(ChildLink child, std::uint32_t command, std::span<co
     packet.store(i, c_.lw(child.packet + 4u + 4u * i));
   }
   for (unsigned k = 0; k != corners.size(); ++k) {
-    packet.storeVertex(f_.xy(k) / 4u - 1u, c_.loadVertex(c_.t9 + points_[corners[k]].sxy));
+    const psx::gte::ProjectedVertex vertex = c_.loadVertex(c_.t9 + points_[corners[k]].sxy);
+    const std::uint32_t word = f_.xy(k) / 4u - 1u;
+    if (texels_ && f_.textured()) {
+      const PlacedTexel texel(texels_->at(corners[k]));
+      packet.store(word + 1u, (c_.lw(child.packet + f_.uv(k)) & 0xFFFF0000u) | texel.word());
+      packet.storeVertex(word, texel.carriedBy(vertex));
+    } else {
+      packet.storeVertex(word, vertex);
+    }
   }
   Core &core = c_.memory().core();
   session(core).slotlessPackets.put(core, packet, words, c_.lhu(child.bucket) + c_.a2, core.active_native_address);
@@ -368,7 +416,7 @@ void SplitEngine::swapLastCorners(std::uint32_t packet) {
 void SplitEngine::band(unsigned i, const Band &b) {
   MeshCpu &c = c_;
   const std::uint32_t packet = child(i);
-  if (!visible(b.mask)) {
+  if (!visible(b.mask) && !shownNear(b.quad)) {
     return;
   }
   c.at = depth(b.depths[0]) + depth(b.depths[1]);

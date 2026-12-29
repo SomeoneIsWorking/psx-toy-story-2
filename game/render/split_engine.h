@@ -5,6 +5,7 @@
 
 #include "render/host_split.h"
 #include "render/mesh_cpu.h"
+#include "render/near_clip.h"
 #include "render/split_format.h"
 #include "render/split_layout.h"
 
@@ -29,6 +30,8 @@ struct PointSlot {
   std::uint32_t sxy;
   std::uint32_t vertex; // a middle's vertex record in the frame; a corner's address is the frame's input
   bool corner;
+  unsigned from = 0; // a middle's two points, which come before it
+  unsigned to = 0;
 };
 
 // A child of the fan, on one edge: the depths summed to place it, the corners of its quad form (the edge's
@@ -77,6 +80,9 @@ protected:
   std::uint32_t shownAxes(std::uint32_t centre) const;
   void storeScreenMask(ScreenCentre centre, std::span<const std::uint32_t> points);
   bool visible(std::uint32_t mask) const;
+  // Whether a child the mask hides, its corners in the packet's order, is in the picture all the same: a corner too
+  // near for the console's division is put in the wrong place.
+  bool shownNear(std::span<const unsigned> corners) const;
   std::uint32_t depth(unsigned point) const;
   std::uint32_t vertexOf(unsigned point) const;
 
@@ -100,6 +106,7 @@ protected:
 
 private:
   void adoptChildren();
+  std::array<NearClip::Corner, 4> nearCorners(std::span<const unsigned> corners) const;
   // A child with a corner too near for the console's division, drawn where its corners really are (NearClip). False for
   // any other, and outside a real world pass.
   bool drawNear(ChildLink child, std::span<const unsigned> corners) const;
@@ -111,6 +118,7 @@ private:
   unsigned fanBelow_;
   bool fan_ = false;
   std::optional<HostSplit> host_;
+  std::optional<std::array<MeshCpu::Texel, 9>> texels_; // of the points, unrounded
 };
 
 } // namespace ts2

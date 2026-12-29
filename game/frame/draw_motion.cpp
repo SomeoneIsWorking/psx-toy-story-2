@@ -2,6 +2,7 @@
 
 #include "blend.h"
 #include "core.h"
+#include "facts/guest_facts.h"
 #include "frame/particle_spawns.h"
 #include "gte_control.h"
 #include "render/actor_incarnation.h"
@@ -25,7 +26,6 @@ using psx::present::MotionTrack;
 // 0x800A1618 are three s16.
 constexpr std::uint32_t kCameraMatrix = 0x1F800394u;
 constexpr auto kCameraMatrixFields = psx::present::transformFields(0);
-constexpr std::uint32_t kCameraPosition = 0x1F800374u;
 constexpr std::array kCameraPositionFields{
     MotionField{.offset = 0x00},
     MotionField{.offset = 0x04},
@@ -62,7 +62,6 @@ constexpr std::array kPoseLayers{PoseLayer{.frame = 6, .animation = kTurnZ},
 // The model index +0x14: another model is another object.
 constexpr std::array kActorKeys{MotionKey{.offset = 0x14, .mask = 0xFFFFu}};
 
-constexpr std::uint32_t kPlayer = 0x800B2188u;
 // 64 records of 0x98 bytes; slot i is bound to placement 0x800B57A8 + i * 0x20.
 constexpr std::uint32_t kActorPool = 0x800C2EA0u;
 constexpr std::uint32_t kActorBytes = 0x98u;
@@ -212,8 +211,8 @@ void ParticleMotion::blend(const Samples &samples, float t, std::span<std::uint3
   }
   out[kParticleSize] = psx::present::lerpHalves(from[kParticleSize], to[kParticleSize], t);
   out[kParticleWidth] = psx::present::blendedWord(Motion::Low16, from[kParticleWidth], to[kParticleWidth], t);
-  out[kParticleSpin] = (to[kParticleSpin] & 0xFFFF0000u) |
-                       psx::present::lerpTurn(from[kParticleSpin], to[kParticleSpin], kSpinBits, t);
+  out[kParticleSpin] =
+      (to[kParticleSpin] & 0xFFFF0000u) | psx::present::lerpTurn(from[kParticleSpin], to[kParticleSpin], kSpinBits, t);
 }
 
 void PartLiveness::sample(Core &core) {
@@ -314,9 +313,9 @@ DrawMotion::DrawMotion(Core &core)
     : actor_(core),
       tracks_{{
           {.name = "camera matrix", .address = kCameraMatrix, .fields = kCameraMatrixFields, .rule = &camera_},
-          {.name = "camera position", .address = kCameraPosition, .fields = kCameraPositionFields},
+          {.name = "camera position", .address = facts::kCameraPosition, .fields = kCameraPositionFields},
           {.name = "camera angles", .address = kCameraAngles, .fields = kCameraAngleFields},
-          {.name = "player", .address = kPlayer, .fields = kActorFields, .rule = &actor_, .keys = kActorKeys},
+          {.name = "player", .address = facts::kPlayer, .fields = kActorFields, .rule = &actor_, .keys = kActorKeys},
           {.name = "actors",
            .address = kActorPool,
            .fields = kActorFields,
@@ -347,8 +346,8 @@ DrawMotion::DrawMotion(Core &core)
            .address = kRainPool,
            .fields = kRainFields,
            .keys = kRainKeys,
-           .records = MotionRecords{
-               .throughPointer = true, .stride = kRainBytes, .count = kRainCount, .liveness = &rain_}},
+           .records =
+               MotionRecords{.throughPointer = true, .stride = kRainBytes, .count = kRainCount, .liveness = &rain_}},
       }} {}
 
 } // namespace ts2

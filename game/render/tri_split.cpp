@@ -20,10 +20,10 @@ constexpr std::array<PointSlot, 7> kPoints{{
     {110, 64, 0, true},
     {118, 68, 4, true},
     {126, 72, 8, true},
-    {44, 80, 104, false},
-    {48, 84, 112, false},
-    {52, 88, 120, false},
-    {60, 96, 136, false},
+    {44, 80, 104, false, C0, C1},
+    {48, 84, 112, false, C1, C2},
+    {52, 88, 120, false, C2, C0},
+    {60, 96, 136, false, M01, C2},
 }};
 
 struct Quarter {
@@ -176,7 +176,7 @@ void TriangleSplit::quarters() {
 void TriangleSplit::quarter(unsigned i) {
   MeshCpu &c = c_;
   const Quarter &q = kQuarters[i];
-  if (!visible(q.mask)) {
+  if (!visible(q.mask) && !shownNear(q.ring)) {
     cullQuarter(i);
     return;
   }

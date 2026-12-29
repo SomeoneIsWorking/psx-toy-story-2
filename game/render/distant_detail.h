@@ -1,10 +1,13 @@
-// PSXPORT_TS2_DISTANT_DETAIL: how far the world's detailed surfaces are drawn, and at which texture size.
+// PSXPORT_TS2_DISTANT_DETAIL: how far the world's detailed surfaces, its actors and its pickups are drawn, and at which
+// texture size.
 #pragma once
 
 #include "config_var.h"
 #include "title_settings.h"
 
 #include <cstdint>
+
+class Core;
 
 namespace ts2 {
 
@@ -16,6 +19,9 @@ public:
   static bool enabled();
   // The average depth the detail is drawn to, never less than `retail`.
   [[nodiscard]] static std::int32_t reach(std::int32_t retail);
+
+  // What the reach ends thins out before it.
+  static void fade(Core &core);
 
   // The average depth from which a polygon of the object being drawn takes no slot.
   [[nodiscard]] std::int32_t farthestSlotted() const {
