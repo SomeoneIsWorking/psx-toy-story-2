@@ -40,6 +40,3 @@ In the 60 fps takes that were measured (`fps_60`, `wide_169`, `camera`, `quick`,
 
 A new game is begun by pressing Cross and Start blindly until Andy's House's film is loaded. One run did not get there in five minutes and
 made no take; the same command worked the next time. Why is not known.
-
-`tools/trailer.py` steered the player by scripted button presses and was removed on 2026-12-30: nothing simulates a press (psxport issue
-0326). The next takes come from the title's own demos and from commands. What follows is how the first ones were made.

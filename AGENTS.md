@@ -46,4 +46,4 @@ address.
 There are no unit tests or gates.
 
 - Build: `CXX=clang++ CC=clang uv run --frozen python external/psxport/tools/port/consumer_build.py --build build/agent --target toystory2_port`
-- See the game: psxport `tools/port/film.py` (`Film`), which starts it hidden and takes commands and pictures. Nothing presses a button.
+- See the game: `tools/headless_run.py` (`--pad` for a recorded replay) against your own disc.

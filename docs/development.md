@@ -24,6 +24,9 @@ CC=clang CXX=clang++ uv run --frozen python external/psxport/tools/port/consumer
 
 There are no unit tests: a change is checked in the running game.
 
+`tools/headless_run.py` runs the game hidden for a number of frames, replays a recorded pad file from `replays/` and takes
+pictures.
+
 ## Where things are
 
 - [project-goals.md](project-goals.md): what the port is for
