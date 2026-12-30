@@ -269,6 +269,7 @@ void CoreFrameBoundary::prepareFrontEnd() {
   // Both decode the front end's asset set (0x80021190 DecompressRAW) over many guest turns.
   callFiniteInitialization(kPrepareMemoryState, "front-end memory-state preparation", kMemoryState);
   callFiniteInitialization(kCommitMemoryState, "front-end memory-state commit", kMemoryState);
+  session(core_).keptPickups.begin();
   core_.mem_w32(kFrontEndEvent, 0);
   core_.mem_w32(kSelectionActive, 0);
   callGuest(core_, kResetGraphics);
@@ -338,6 +339,7 @@ void CoreFrameBoundary::selectWarpLevel(uint16_t level) {
   setPlaybackMode(false);
   callFiniteInitialization(kPrepareMemoryState, "warp memory-state preparation", kMemoryState);
   callFiniteInitialization(kCommitMemoryState, "warp memory-state commit", kMemoryState);
+  session(core_).keptPickups.begin();
   core_.mem_w16(kPlaybackLevel, level);
   state_.residentPreparation_.passCard();
   lucent::info("ts2-frame", "warp selects level index {}, level id 0x{:08X}", level, levelId(level));

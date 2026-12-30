@@ -78,6 +78,7 @@ set(TOYSTORY2_RUNTIME_SOURCES
   game/render/tri_split_attributes.cpp
   game/runtime/session.cpp
   game/save/autosave.cpp
+  game/save/kept_pickups.cpp
   game/runtime/title_state.cpp
   game/runtime/controls.cpp
   game/runtime/runtime.cpp

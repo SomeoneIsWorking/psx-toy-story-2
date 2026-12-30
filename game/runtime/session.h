@@ -28,6 +28,7 @@
 #include "render/slotless_packets.h"
 #include "runtime/title_state.h"
 #include "save/autosave.h"
+#include "save/kept_pickups.h"
 
 class Core;
 
@@ -65,6 +66,7 @@ public:
   ParticleSpawns particleSpawns;
   TitleState titleState;
   save::Autosave autosave;
+  save::KeptPickups keptPickups;
   // True while a guest call suspended between display fields (the front-end poll) runs; its field
   // barrier then exits the executor at the field boundary so the host can present.
   bool yieldAtFieldBarrier = false;

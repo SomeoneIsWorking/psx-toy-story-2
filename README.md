@@ -19,6 +19,8 @@ Play *Toy Story 2: Buzz Lightyear to the Rescue!* on your PC, from your own Play
 - **Autosave between levels**, an option in place of the original's save question.
 - **Simpler saves.** Your saves are listed with their dates, with no memory card screens; only writing over a save asks
   first.
+- **Keep what you collect**, if you like: a level's coins and the five lost things of its character stay collected when you
+  leave and come back. Lives and other help still come back.
 - **Quieter characters**, if you like: Hamm, Bo Peep and the others who want something can call to Buzz less often, only until
   you have talked to them, or never.
 - **No waiting for the disc.** The game's own loading waits are cut short.

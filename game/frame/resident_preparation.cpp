@@ -57,6 +57,7 @@ ResidentPreparationProgress ResidentPreparation::step(Core &core, uint32_t level
     }
     levelStart_ = std::nullopt;
     levelLoaded_ = true;
+    session(core).keptPickups.levelStarted(core);
   }
   if (!playLoopEntry_.has_value()) {
     playLoopEntry_.emplace();

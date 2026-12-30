@@ -47,6 +47,7 @@
 				<select-button open="camera" help="How the camera follows and turns."><key>Camera</key></select-button>
 				<select-button open="speed" help="Runs the game faster while a key is held."><key>Game speed</key></select-button>
 				<select-button adjust="title:character_calls" help="How often Hamm, Bo Peep and the others who want something call to Buzz."><key>Character calls</key><value></value></select-button>
+				<select-button adjust="title:keep_collected" help="Coins and a level's five lost things stay collected after leaving it. Lives and other help come back."><key>Keep collected items</key><value></value></select-button>
 				<div id="title_settings"></div>
 			</pane>
 

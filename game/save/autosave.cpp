@@ -45,6 +45,8 @@ constexpr std::uint32_t kWorkAreaWords = 0x21C9;
 constexpr std::uint32_t kIconSetup = 0x800DE848u;
 constexpr std::uint32_t kEntryScan = 0x800DDD14u; // (port) lists the card's files, new entries marked 'E'
 constexpr std::uint32_t kWriteSave = 0x800DEAE8u;
+constexpr std::uint32_t kReadSave = 0x800DE99Cu; // the chosen file's state into the state, 1 in the last operation
+constexpr std::uint32_t kRead = 1;
 constexpr std::uint32_t kWriteCardFile = 0x800DE678u; // (name, port, data) -> 1 when the card holds the file
 // Card screen state 0x800DEF6C clears or points before it lists the card.
 constexpr std::uint32_t kCardBuffer = 0x800E39E8u;
@@ -86,6 +88,14 @@ std::uint32_t wordSum(const std::uint8_t *bytes) {
   return sum;
 }
 
+std::array<std::uint8_t, kStateBytes> stateOf(Core &core) {
+  std::array<std::uint8_t, kStateBytes> state{};
+  for (std::uint32_t i = 0; i < kStateBytes; ++i) {
+    state[i] = core.mem_r8(kState + i);
+  }
+  return state;
+}
+
 // A manual save keeps its file as a copy too, so CONTINUE knows the newest of both kinds.
 void writeCardFile(Core *core) {
   Core &c = *core;
@@ -96,6 +106,19 @@ void writeCardFile(Core *core) {
   lucent::debug("ts2-autosave", "card file {} written: {}", name, ok);
   if (ok && enabled() && !session(c).autosave.writing) {
     c.game->cardAutosave.kept(name.c_str(), 0x2000 - 0x80, false);
+  }
+  if (ok) {
+    session(c).keptPickups.saved(c, stateOf(c));
+  }
+  c.r[31] = link;
+}
+
+void readSave(Core *core) {
+  Core &c = *core;
+  const std::uint32_t link = c.r[31];
+  psx::cpu::callOriginalResumingToReturn(c, "autosave::readSave original", kReadSave, link);
+  if (c.mem_r32(kLastOperation) == kRead) {
+    session(c).keptPickups.loaded(c, stateOf(c));
   }
   c.r[31] = link;
 }
@@ -108,6 +131,7 @@ psx::config::Var<bool> &autosaveCvar() {
 
 void Autosave::installOverlayHooks(Core &core) {
   psx::cpu::installNativeOverride(core, kWriteCardFile, "autosave::writeCardFile", writeCardFile);
+  psx::cpu::installNativeOverride(core, kReadSave, "autosave::readSave", readSave);
   session(core).titleMenu.install(core);
 }
 
@@ -215,6 +239,7 @@ bool Autosave::continueNewest(Core &core) {
     core.mem_w8(kState + i, file[kStateOffset + i]);
   }
   call(core, kCommitState, kState);
+  session(core).keptPickups.loaded(core, stateOf(core));
   core.mem_w32(kSelectionActive, 1);
   lucent::info("ts2-autosave",
                "the newest copy is the game state: level cursor {}, lives {}",

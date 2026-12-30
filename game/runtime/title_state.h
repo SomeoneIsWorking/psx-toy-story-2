@@ -18,10 +18,10 @@ public:
     return "ts2";
   }
   [[nodiscard]] std::uint32_t version() const override {
-    return 3;
+    return 4;
   }
   [[nodiscard]] std::uint32_t oldestVersion() const override {
-    return 1; // 1 held nothing, 2 only whether a level ran
+    return 1; // 1 held nothing, 2 only whether a level ran, 3 not what the levels keep
   }
   bool save(psx::platform::BlobWriter &out, std::string &error) const override;
   bool load(psx::platform::BlobReader &in, std::string &error) override;

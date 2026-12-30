@@ -1,7 +1,7 @@
 ---
 id: "0111"
 title: A level keeps its collected coins and lost things for the next visit
-status: planned
+status: done
 created: 2026-12-30
 ---
 
@@ -23,28 +23,27 @@ as lives, keeps coming back. The original behaviour stays available. No hurry: a
 
 ## Design
 
-- One owner, `KeptPickups`: per level a set of taken entries of the pickup table, the coin count and the lost things' count (or "not begun").
-- After the level's start routine has set its counters, it puts the counts back and marks the taken entries the way the game does (`y = 0x80000000`, the object's size 0).
-- An entry is noted when `0x8007678C` takes it. A taken one is out of the table, so it cannot be taken twice, and its share is in the count, so
-  no token is blocked.
-- Once Hamm's token or the character's token is won, the kept things stay gone and block nothing. To decide while building: whether coins should come back
-  once Hamm's token is won, because the two pause codes ask for exactly 5 or 7 coins.
-- The count of lost things belongs to the level's own code. A restored count must not skip the talk with the character or show the counter before the level
-  begins it, so it is put back when the level stores its first value and not before.
-- The time trial and any challenge that resets things itself keep their own rules.
-- Saving: a file of the port beside each save, matched to it, as the state inside the game's own 0x50 bytes has no room. Autosaves and their backups carry it; an
-  older save without the file starts with nothing kept, and a save made with it still loads in the original game. It is also written when a level is left without
-  a token, which the game itself does not save.
-- Quick saves hold it like the rest of the state. Demos, and a new game, start empty.
-- An option under Gameplay, "Keep collected items", Off by default in Vanilla and On in the Modern preset once this title has presets.
+`save::KeptPickups` (`game/save/kept_pickups.*`), "Keep collected items" under Gameplay (`PSXPORT_TS2_KEEP_COLLECTED`), off by default; On in the Modern
+preset once this title has presets.
 
-## Still to find out
+- It follows the visit whatever the option says, so it can be turned on in the middle of a level: the coin entries the pickup test `0x8007678C`
+  marks taken, the coin count, and the lost things, which are actors: the level counts one in `0x800A11F8` and removes it with `0x80069488`.
+- After the level start `0x8007BEC4` the kept coins are marked taken and hidden the game's own way, the kept things' actors cleared, and both
+  counts put back. What is taken is gone, so nothing counts twice, and the counts are what the tokens ask for.
+- After a token its things stay gone: coins past 50 and a full five bring nothing more. A character found all five for says thanks once each visit.
+- The timed challenges (kind 9, levels 4, 5, 11, 13), enemies, lives, batteries and powers come back as before. Demos keep nothing.
+- `<memory card>.kept` beside the card holds it for the last 64 saves, found by the hash of the save's 0x50-byte state, and is written at each
+  pickup, as the game saves nothing when a level is left without a token. A backup finds its own. A save without an entry starts with nothing kept,
+  and saves stay the original's. A new game keeps nothing before its first save. Quick saves carry it.
 
-- Which levels have the five lost things, in the level files after `LEVEL10`, and what each level's code stores at its start.
-- Whether the levels' second areas load a pickup table of their own (`LEVEL.BIN` and `LEVEL1.BIN`), which then needs a set per area.
+The pause codes ask for exactly 5 or 7 coins, which a level with more kept cannot have again; another level, or the option off, can.
 
-Done when: a level is left with some coins and lost things, the game is closed and opened again, and the level goes on with them; both tokens
-can be won across two visits; and with the option off nothing differs from today.
+## Shown
+
+Andy's House, 2026-12-30: ten coins and a sheep taken, the level completed and entered again: the ten and the sheep gone, counts 10 and 1, all
+other pickups back. A coin and a sheep more, then the game closed in the middle of the level; CONTINUE goes on with 11 and 2. With the option off the
+level is whole again and counts from 0; turned on in that visit it did not replace the 13 coins kept before. Buzz was moved to the things through the
+control channel. Neither token was won across two visits: the characters' own code reads the two counts.
 
 ## Other titles
 

@@ -41,6 +41,7 @@ Screens screensOf(const Session &from) {
 struct TitleState::Resume {
   FrameCallState calls;
   Screens screens;
+  save::KeptPickups kept;
 };
 
 TitleState::TitleState(Core &core) : core_(core) {}
@@ -54,20 +55,12 @@ bool TitleState::save(psx::platform::BlobWriter &out, std::string &error) const 
   }
   driver->calls().save(out);
   out.value(screensOf(session(core_)));
+  session(core_).keptPickups.save(out);
   return true;
 }
 
 bool TitleState::load(psx::platform::BlobReader &in, std::string &error) {
-  auto resume = std::make_unique<Resume>();
-  if (!resume->calls.load(core_, in, error)) {
-    return false;
-  }
-  resume->screens = in.value<Screens>();
-  if (!in.decoded("ts2", error)) {
-    return false;
-  }
-  resume_ = std::move(resume);
-  return true;
+  return loadVersion(in, version(), error);
 }
 
 bool TitleState::loadVersion(psx::platform::BlobReader &in, std::uint32_t fileVersion, std::string &error) {
@@ -80,7 +73,19 @@ bool TitleState::loadVersion(psx::platform::BlobReader &in, std::uint32_t fileVe
     savedInLevel_ = in.boolean();
     return in.decoded("ts2", error);
   }
-  return load(in, error);
+  auto resume = std::make_unique<Resume>();
+  if (!resume->calls.load(core_, in, error)) {
+    return false;
+  }
+  resume->screens = in.value<Screens>();
+  if (fileVersion >= 4u) {
+    resume->kept.load(in);
+  }
+  if (!in.decoded("ts2", error)) {
+    return false;
+  }
+  resume_ = std::move(resume);
+  return true;
 }
 
 void TitleState::restored(Core &core) {
@@ -100,6 +105,7 @@ void TitleState::restored(Core &core) {
     own.cardScreen = resume->screens.card;
     own.yieldAtFieldBarrier = resume->screens.yieldAtFieldBarrier;
     own.displayedAtBarrier = resume->screens.displayedAtBarrier;
+    own.keptPickups = std::move(resume->kept);
     if (driver->calls().levelStartPending()) {
       own.levelStartPresentation.arm(core, static_cast<int>(core.mem_r32(kPlaybackMode)));
     }
