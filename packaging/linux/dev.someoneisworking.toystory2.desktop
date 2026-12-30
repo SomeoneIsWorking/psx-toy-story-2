@@ -10,3 +10,4 @@ Terminal=false
 Categories=Game;ActionGame;
 Keywords=Toy Story;Buzz;PlayStation;Platformer;Port;
 StartupNotify=true
+X-Psxport-Updates=true

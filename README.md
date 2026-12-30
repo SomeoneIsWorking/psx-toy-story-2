@@ -23,6 +23,7 @@ Play *Toy Story 2: Buzz Lightyear to the Rescue!* on your PC, from your own Play
   leave and come back. Lives and other help still come back.
 - **Quieter characters**, if you like: Hamm, Bo Peep and the others who want something can call to Buzz less often, only until
   you have talked to them, or never.
+- **Updates itself.** When a newer version is out, the options menu says so and fetches it. The daily look can be turned off.
 - **No waiting for the disc.** The game's own loading waits are cut short.
 
 ## What you need
@@ -77,10 +78,9 @@ Pictures at the original 4:3.
 
 ## Known problems
 
-In v0.3.10, the current release:
+In v0.4.0, the current release:
 
 - Nobody has confirmed a full playthrough of this version yet, so something later in the game may still break.
-- Straight lines on large floors and walls can bend as the view moves.
 - The macOS version starts on an Apple silicon Mac, but has not been played there.
 
 Press B in the game to save a report of what went wrong, or [open an
