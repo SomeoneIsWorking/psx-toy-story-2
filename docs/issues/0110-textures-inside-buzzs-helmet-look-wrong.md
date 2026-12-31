@@ -35,4 +35,4 @@ was not run.
 
 ## Left
 
-Once a release carries this, ask the player to look again, and name the option "No visor reflection". Close it on their answer.
+Asked on RecompLauncher on 2026-12-31 to look again in v0.4.0, with the option "No visor reflection" named. Close it on their answer.
