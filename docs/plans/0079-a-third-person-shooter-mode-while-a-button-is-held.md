@@ -44,3 +44,11 @@ The camera moves in and out smoothly as the button is pressed and let go.
   Climbing, hanging, slides, the first-person view, scripted cameras and the demos keep the game's.
 - **Let go before a wall.** The game's camera goes to the side that shows him, and stays there until he moves; its own idle
   turn behind him would put it into the wall.
+
+## Where it stands (2026-12-31, paused)
+
+Everything is on the branch `shoulder-aim`, not on `main`, and not installed. 13ce973 was built and played hidden on the Mac:
+aiming, strafing, shooting enemies, controller, letting go while running and pausing looked right. d75cfdd is neither built nor
+seen: it corrects his arm (it hung down when aiming up), keeps the camera aside after letting go before a wall, and hides the
+crosshair under the pause menu. Next: build it, look at aiming up and down and at letting go before a wall, try a slope and the
+touch button, then write state row S024 (goal G009 names it), move to `main`, install on the PC, and make the film and stills.
