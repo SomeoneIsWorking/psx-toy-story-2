@@ -201,7 +201,9 @@ void ShoulderAim::begin(Core &core) {
     take(core);
   } else if (!wanted && owns_) {
     owns_ = false;
-    writeAngle(core, kOrbitYaw, roomyYaw(core));
+    const double yaw = roomyYaw(core);
+    aside_ = yaw != view_.yaw;
+    writeAngle(core, kOrbitYaw, yaw);
     lucent::debug("ts2.shoulder", "lets the view go");
   }
   if (!owns_) {
@@ -474,7 +476,8 @@ void ShoulderAim::discOverride(Core *host) {
 }
 
 void ShoulderAim::drawCrosshair(Core &core, std::uint32_t root) const {
-  if (!owns_ || share_ < kCrosshairFrom || core.mem_r32(camera::kLookState) != 0u) {
+  if (!owns_ || share_ < kCrosshairFrom || core.mem_r32(camera::kLookState) != 0u ||
+      core.mem_r32(facts::kPaused) != 0u) {
     return;
   }
   const std::uint32_t front = core.mem_r32(facts::kDrawBuffer) + facts::kOrderingTableOffset;

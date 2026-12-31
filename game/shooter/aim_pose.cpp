@@ -40,7 +40,8 @@ constexpr double kStayBackwards = 160.0; // past the quarter turn, so that a str
 constexpr double kLegsMost = 800.0;
 constexpr double kEase = 0.4; // of what is left, a tick
 
-// Buzz is model 0, whose parts are the table's first; each stands in the model's own space, y down, facing -z.
+// Buzz is model 0, whose parts are the table's first; each stands in the model's own space, y down, facing -z. A part
+// is drawn at its rotation times the model's point, plus its offset, so a joint is a point of the model.
 constexpr std::uint32_t kParts = 0x800A9618u;
 constexpr std::uint32_t kPartBytes = 0x6Cu;
 constexpr std::uint32_t kPartRotation = 0x58u;
@@ -52,6 +53,9 @@ constexpr Parts kLegs{.first = 0, .last = 6}; // with the hips
 constexpr Parts kTorso{.first = 7, .last = 19};
 constexpr Parts kLaserArm{.first = 14, .last = 16};
 constexpr std::uint32_t kHips = 6;
+constexpr std::uint32_t kChest = 13;
+constexpr Vector3 kWaist{0.0, -208.0, 0.0};             // the chest's joint with the hips
+constexpr Vector3 kLaserShoulder{-107.0, -318.0, 12.0}; // the arm's with the chest
 constexpr std::uint32_t kLaserPart = 0xFu;
 constexpr std::array<std::int32_t, 3> kLaserEnd{-0x85, -0xD3, -6}; // in that part, as the pose update has it
 constexpr double kTorsoShare = 0.35;                               // of the tilt; the arm makes up the rest
@@ -70,6 +74,28 @@ Vector3 offsetOf(Core &core, std::uint32_t part) {
   return {signedWord(core, at), signedWord(core, at + 4u), signedWord(core, at + 8u)};
 }
 
+Matrix3 rotationOf(Core &core, std::uint32_t part) {
+  Matrix3 rows{};
+  for (std::uint32_t row = 0; row < 3u; ++row) {
+    for (std::uint32_t column = 0; column < 3u; ++column) {
+      rows[row][column] = core.mem_r16s(partAt(part) + kPartRotation + 2u * (3u * row + column)) / kOne;
+    }
+  }
+  return rows;
+}
+
+// Where the pose has `point` of the model, as it moves with `part`.
+Vector3 posed(Core &core, std::uint32_t part, const Vector3 &point) {
+  const Matrix3 rotation = rotationOf(core, part);
+  Vector3 place = offsetOf(core, part);
+  for (std::size_t row = 0; row < place.size(); ++row) {
+    for (std::size_t column = 0; column < point.size(); ++column) {
+      place[row] += rotation[row][column] * point[column];
+    }
+  }
+  return place;
+}
+
 Matrix3 aboutY(double angle) {
   const double s = std::sin(angle * psx::shoulder::kRadiansPerUnit);
   const double c = std::cos(angle * psx::shoulder::kRadiansPerUnit);
@@ -86,12 +112,7 @@ void turnParts(Core &core, const Parts &parts, const Matrix3 &turn, const Vector
   for (std::uint32_t part = parts.first; part <= parts.last; ++part) {
     const std::uint32_t at = partAt(part);
     const Vector3 offset = offsetOf(core, part);
-    std::array<std::array<double, 3>, 3> rows{};
-    for (std::uint32_t row = 0; row < 3u; ++row) {
-      for (std::uint32_t column = 0; column < 3u; ++column) {
-        rows[row][column] = core.mem_r16s(at + kPartRotation + 2u * (3u * row + column));
-      }
-    }
+    const Matrix3 rows = rotationOf(core, part);
     for (std::uint32_t row = 0; row < 3u; ++row) {
       double place = about[row];
       for (std::uint32_t axis = 0; axis < 3u; ++axis) {
@@ -105,7 +126,7 @@ void turnParts(Core &core, const Parts &parts, const Matrix3 &turn, const Vector
         }
         core.mem_w16(
             at + kPartRotation + 2u * (3u * row + column),
-            static_cast<std::uint16_t>(static_cast<std::int16_t>(std::lround(std::clamp(value, -kOne * 7, kOne * 7)))));
+            static_cast<std::uint16_t>(static_cast<std::int16_t>(std::lround(std::clamp(value, -7.0, 7.0) * kOne))));
       }
     }
   }
@@ -170,15 +191,12 @@ void AimPose::turnLegs(Core &core, const Stance &stance) {
 }
 
 void AimPose::shape(Core &core) const {
-  const auto bone = [&core](std::uint32_t part) {
-    return offsetOf(core, part);
-  };
   if (std::abs(legs_) >= 1.0) {
-    turnParts(core, kLegs, aboutY(legs_), bone(kHips));
+    turnParts(core, kLegs, aboutY(legs_), posed(core, kHips, kWaist));
   }
   if (std::abs(tilt_) >= 1.0) {
-    turnParts(core, kTorso, aboutX(-tilt_ * kTorsoShare), bone(kHips));
-    turnParts(core, kLaserArm, aboutX(-tilt_ * (1.0 - kTorsoShare)), bone(kLaserArm.first));
+    turnParts(core, kTorso, aboutX(-tilt_ * kTorsoShare), posed(core, kHips, kWaist));
+    turnParts(core, kLaserArm, aboutX(-tilt_ * (1.0 - kTorsoShare)), posed(core, kChest, kLaserShoulder));
     for (std::uint32_t axis = 0; axis < kLaserEnd.size(); ++axis) {
       core.mem_w32(kMuzzle + 4u * axis, static_cast<std::uint32_t>(kLaserEnd[axis]));
     }

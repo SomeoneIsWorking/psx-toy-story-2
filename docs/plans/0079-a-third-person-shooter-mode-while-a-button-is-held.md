@@ -37,8 +37,10 @@ The camera moves in and out smoothly as the button is pressed and let go.
   its enemies. A second ray from his chest tells whether something stands between him and that point; the crosshair is grey
   then, and red on an enemy. The shot reaches seven of the game's lengths instead of four.
 - **His body.** He has no strafing animations. His run plays with the legs turned to where he moves, backwards when he backs
-  away, under the raised arm of his shot, which tilts with the view.
+  away, under the raised arm of his shot. Chest and arm tilt with the view about the waist and the shoulder.
 - **Shared.** Camera placement, stick and mouse as one look and the crosshair are psxport's `runtime/psx/shoulder/`, and
   C-12's mode uses them too. How he walks, poses and shoots stays here (`game/shooter/`).
 - **Whose camera.** The game's own follow camera runs on underneath, turned behind him, so letting go leads back to it.
   Climbing, hanging, slides, the first-person view, scripted cameras and the demos keep the game's.
+- **Let go before a wall.** The game's camera goes to the side that shows him, and stays there until he moves; its own idle
+  turn behind him would put it into the wall.

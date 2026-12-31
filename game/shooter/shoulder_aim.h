@@ -27,6 +27,13 @@ public:
   [[nodiscard]] bool owns() const {
     return owns_;
   }
+  // The view was let go with a wall behind him: the game's camera is to stay aside until he moves.
+  [[nodiscard]] bool restsAside() const {
+    return aside_ && !owns_;
+  }
+  void leavesAside() {
+    aside_ = false;
+  }
   // After the game's camera update, whose camera this moves.
   void placeCamera(Core &core);
   // Before a shot: a laser that would find its own target goes to the crosshair's point instead.
@@ -83,6 +90,7 @@ private:
   double bodyLag_ = 0.0;               // what is left of his turn to the view
   double moveYaw_ = 0.0;
   bool owns_ = false;
+  bool aside_ = false;
   bool faded_ = false;
   bool levelling_ = false; // the view tilts to where it starts, until the player tilts it
 };

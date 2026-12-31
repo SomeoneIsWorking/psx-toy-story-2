@@ -50,5 +50,6 @@ inline constexpr uint32_t kVSyncQueryCounter = 0x8009FD54u;
 // nonzero; the reason then routes the loop (RE-24).
 inline constexpr uint32_t kLoopExitReason = 0x800A136Eu;
 inline constexpr uint32_t kExitCountdown = 0x800A155Cu;
+inline constexpr uint32_t kPaused = 0x800A10F4u; // the update is the orbit one, with the menu
 
 } // namespace ts2::facts

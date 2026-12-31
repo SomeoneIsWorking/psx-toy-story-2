@@ -136,6 +136,13 @@ void StickCamera::update(Core &core) {
     core.mem_w8(kCameraMode, static_cast<std::uint8_t>(core.mem_r8(kCameraMode) | (mode & kCameraModeActive)));
     return;
   }
+  if (ShoulderAim &aim = session(core).shoulderAim; aim.restsAside()) {
+    if (moving(core)) {
+      aim.leavesAside();
+    } else {
+      core.mem_w32(kIdleFields, static_cast<std::uint32_t>(kIdleAfterTurn)); // or it swings behind him, into the wall
+    }
+  }
   if (!take(core)) {
     const std::uint16_t buttons = core.mem_r16(kGameButtons);
     core.mem_w16(kGameButtons, turnedAsNamed(buttons, mode));

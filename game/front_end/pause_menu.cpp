@@ -2,6 +2,7 @@
 
 #include "core.h"
 #include "execution/guest_execution.h"
+#include "facts/guest_facts.h"
 #include "frame/draw_replay.h"
 #include "input_binding.h"
 #include "native_dispatch.h"
@@ -18,9 +19,8 @@ constexpr std::uint32_t kUpdate = 0x800742C4u;
 constexpr std::uint32_t kPlaySound = 0x80072C7Cu;
 constexpr std::uint32_t kChooseSound = 0x3Du;
 
-constexpr std::uint32_t kPaused = 0x800A10F4u; // the update is the orbit one, with the menu
-constexpr std::uint32_t kPage = 0x800A1624u;   // s16
-constexpr std::uint32_t kRow = 0x800A1564u;    // s16
+constexpr std::uint32_t kPage = 0x800A1624u; // s16
+constexpr std::uint32_t kRow = 0x800A1564u;  // s16
 constexpr std::uint16_t kMainPage = 0;
 constexpr std::uint16_t kSecondPage = 4; // CONTINUE, EXIT GAME
 constexpr std::uint16_t kExitGameRow = 1;
@@ -80,7 +80,7 @@ void install(Core &core) {
 }
 
 bool isOpen(Core &core) {
-  return core.mem_r32(kPaused) != 0;
+  return core.mem_r32(facts::kPaused) != 0;
 }
 
 psx::input::EscapeStep escapeStep(Core &core) {
