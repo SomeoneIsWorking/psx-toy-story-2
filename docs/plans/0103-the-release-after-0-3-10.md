@@ -1,14 +1,16 @@
 ---
 id: 0103
 title: The release after 0.3.10
-status: planned
+status: done
 created: 2026-12-27
-updated: 2026-12-29
+updated: 2026-12-31
 ---
 
 # 0103 - The release after 0.3.10
 
-The user wants it out (2026-12-27). Nothing is built, tagged or installed yet.
+The user wants it out (2026-12-27). Released as v0.3.11 (2026-12-29) and v0.4.0 (2026-12-31), installed on the PC and the Ally; GitHub issue 8 is
+answered. The Windows package was built, not started, as nothing of the packaging changed. RecompLauncher 242966 (0110) is answered once v0.4.0
+is live there.
 
 ## What it carries
 
