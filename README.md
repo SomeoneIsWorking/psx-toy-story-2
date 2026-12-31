@@ -27,6 +27,7 @@ Play *Toy Story 2: Buzz Lightyear to the Rescue!* on your PC, from your own Play
   you have talked to them, or never.
 - **Updates itself.** When a newer version is out, the options menu says so and fetches it. The daily look can be turned off.
 - **No waiting for the disc.** The game's own loading waits are cut short.
+- **Steady 3D.** Textures stay straight and edges still; one switch in the menu brings the console's look back.
 
 ## What you need
 
@@ -81,13 +82,15 @@ Pictures at the original 4:3.
 
 ## Known problems
 
-In v0.4.0, the current release:
+In v0.5.0, the current release:
 
 - Nobody has confirmed a full playthrough of this version yet, so something later in the game may still break.
 - The macOS version starts on an Apple silicon Mac, but has not been played there.
 
-Press B in the game to save a report of what went wrong, or [open an
-issue](https://github.com/SomeoneIsWorking/psx-toy-story-2/issues).
+Something wrong? Press B in the game, or choose Report a problem in the menu. Write what is wrong and press Save. Then open the folder it
+shows and attach `bug-report.zip` to a [new issue](https://github.com/SomeoneIsWorking/psx-toy-story-2/issues/new). After a crash, the port
+packs such a report by itself at the next start, in the same `bug-reports` folder. Nothing is sent on its own. The zip holds
+pictures of the game, the buttons pressed since the start and the memory card, and no copy of the game.
 
 ## Thanks
 
@@ -103,6 +106,10 @@ To the players who report problems through RecompLauncher, for theirs.
 
 The port is C++ on [psxport](https://github.com/SomeoneIsWorking/psxport). [docs/development.md](docs/development.md)
 says how to build it, how it works and where everything is.
+
+## Credits
+
+Button pictures by Kenney (www.kenney.nl). Button Icons and Controls by Zacksly (CC BY 3.0, https://zacksly.itch.io), made into a font.
 
 ## Legal
 
