@@ -1,8 +1,8 @@
 ---
 id: 79
 title: A third-person shooter mode while a button is held
-status: in-progress
-state_items: []
+status: done
+state_items: [S024]
 tags: [camera, input, user-request]
 created: 2026-12-23
 ---
@@ -45,10 +45,8 @@ The camera moves in and out smoothly as the button is pressed and let go.
 - **Let go before a wall.** The game's camera goes to the side that shows him, and stays there until he moves; its own idle
   turn behind him would put it into the wall.
 
-## Where it stands (2026-12-31, paused)
+## Checked (2026-12-31)
 
-Everything is on the branch `shoulder-aim`, not on `main`, and not installed. 13ce973 was built and played hidden on the Mac:
-aiming, strafing, shooting enemies, controller, letting go while running and pausing looked right. d75cfdd is neither built nor
-seen: it corrects his arm (it hung down when aiming up), keeps the camera aside after letting go before a wall, and hides the
-crosshair under the pause menu. Next: build it, look at aiming up and down and at letting go before a wall, try a slope and the
-touch button, then write state row S024 (goal G009 names it), move to `main`, install on the PC, and make the film and stills.
+Played hidden in Andy's Neighborhood, widescreen, 60 fps, on Linux and on the Mac: standing, strafing, backing away, aiming up
+and down, shooting robots near and far, back against walls, letting go there and while running, the pause menu, keyboard and
+mouse, and a controller. Not tried: a slope, the touch button, the disc launcher.
