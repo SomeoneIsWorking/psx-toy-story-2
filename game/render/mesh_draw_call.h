@@ -1,11 +1,8 @@
-// A resident mesh drawer's registers at entry and what it hands back, and the guest memory one call reads.
+// A resident mesh drawer's registers at entry and what it hands back.
 #pragma once
-
-#include "render/memory_range.h"
 
 #include <array>
 #include <cstdint>
-#include <vector>
 
 namespace ts2 {
 
@@ -28,16 +25,6 @@ inline constexpr std::uint32_t kSlotPacketBase = 0x1F800044u;
 struct MeshDrawResult {
   std::uint32_t v0 = 0;
   std::uint32_t v1 = 0;
-};
-
-// What a drawer reads from guest memory for one call, and the most packets it can link.
-struct MeshDrawInputs {
-  std::vector<MemoryRange> ranges;
-  std::uint32_t meshBytes = 0; // the mesh through its terminator
-  std::uint32_t packets = 0;
-  // Halfwords inside the ranges that the saved copy holds as 0: the end of a list the drawer pops from, so a
-  // render that wants more than the call used finds the list ended.
-  std::vector<std::uint32_t> terminators;
 };
 
 } // namespace ts2

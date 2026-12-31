@@ -48,7 +48,6 @@ set(TOYSTORY2_RUNTIME_SOURCES
   game/overlay/overlay_slot.cpp
   game/render/actor_incarnation.cpp
   game/render/glow_probe.cpp
-  game/render/memory_range.cpp
   game/render/mesh_culling.cpp
   game/render/mesh_drawers.cpp
   game/render/mesh_format.cpp
@@ -76,7 +75,6 @@ set(TOYSTORY2_RUNTIME_SOURCES
   game/render/slotless_packets.cpp
   game/render/split_engine.cpp
   game/render/static_mesh_drawer.cpp
-  game/render/static_mesh_plan.cpp
   game/render/tri_split.cpp
   game/render/tri_split_attributes.cpp
   game/runtime/session.cpp

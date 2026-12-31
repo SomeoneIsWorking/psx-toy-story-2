@@ -15,6 +15,7 @@
 #include <cstdlib>
 #include <lucent/log.h>
 #include <optional>
+#include <string_view>
 
 namespace ts2 {
 namespace {
@@ -43,8 +44,7 @@ constexpr std::uint16_t kUp = 0x0010u;
 constexpr std::uint16_t kDown = 0x0040u;
 constexpr std::uint16_t kConfirm = 0x4000u;
 
-constexpr std::uint32_t kRetailFirstRowY = 0x78;
-constexpr std::uint32_t kRowStep = 0x14;
+constexpr std::uint32_t kFirstRowY = 0x78;
 constexpr std::uint32_t kHintY = 0xD2;
 constexpr std::int32_t kConfirmGraceFields = 0x1F;
 constexpr std::int32_t kExitCountdown = 0x17;
@@ -56,19 +56,16 @@ constexpr std::uint32_t kContinueLabel = 0x800E2668u;
 constexpr std::uint32_t kMovieViewerLabel = 0x800E2678u;
 constexpr std::uint32_t kHintLabel = 0x800E2688u;
 
-constexpr std::uint32_t kStartingGameFlag = 0x800A1420u; // a load already made the first row CONTINUE GAME
+constexpr std::uint32_t kGameInMemory = 0x800A1420u; // the console's first row reads CONTINUE GAME while set
 
-struct Row {
-  std::uint32_t label;
-  std::uint32_t event;
-};
+// Drawn from the stack: the overlay has no such text.
+constexpr std::string_view kQuitLabel = "quit game";
+constexpr std::uint32_t kQuitLabelRoom = 16;
+static_assert(kQuitLabel.size() < kQuitLabelRoom);
 
-constexpr std::uint32_t kOptionsEvent = 3;
-
-// The retail rows, top to bottom; the Continue row goes in front of them.
-constexpr std::array kRetailRows{
-    Row{kStartLabel, 2}, Row{kOptionsLabel, kOptionsEvent}, Row{kMemoryCardLabel, 4}, Row{kMovieViewerLabel, 5}};
-constexpr Row kContinueRow{kContinueLabel, 2};
+constexpr std::uint32_t kStartEvent = 2;
+constexpr std::uint32_t kSavesEvent = 4;
+constexpr std::uint32_t kMoviesEvent = 5;
 
 void call(Core &core, std::uint32_t address, const std::array<std::uint32_t, 4> &arguments = {}) {
   callGuestToReturn(core, {address, kMenu, arguments, std::nullopt, "title menu"});
@@ -85,18 +82,21 @@ void TitleMenu::install(Core &core) {
   psx::cpu::installNativeOverride(core, kMenu, "title-menu", menuOverride);
 }
 
-// With the Continue row the five rows share the span from the retail first row down to the hint evenly, so they stay
-// under the logo's tagline and clear of the hint.
-std::uint32_t TitleMenu::rowStep() const {
-  return leadsWithContinue_ ? (kHintY - kRetailFirstRowY) / (kRetailRows.size() + 1) : kRowStep;
+TitleMenu::Row TitleMenu::firstRow() const {
+  return leadsWithContinue_ ? Row::resume : Row::start;
 }
 
-std::uint32_t TitleMenu::firstRowY() const {
-  return kRetailFirstRowY;
+std::int32_t TitleMenu::rowCount() const {
+  return static_cast<std::int32_t>(Row::quit) - static_cast<std::int32_t>(firstRow()) + 1;
+}
+
+// The rows share the span down to the hint, so they stay under the logo's tagline and clear of the hint.
+std::uint32_t TitleMenu::rowStep() const {
+  return (kHintY - kFirstRowY) / static_cast<std::uint32_t>(rowCount());
 }
 
 std::uint32_t TitleMenu::lastRowY() const {
-  return kRetailFirstRowY + rowStep() * (kRetailRows.size() - (leadsWithContinue_ ? 0 : 1));
+  return kFirstRowY + rowStep() * static_cast<std::uint32_t>(rowCount() - 1);
 }
 
 void TitleMenu::enter(Core &core) {
@@ -119,13 +119,13 @@ void TitleMenu::enter(Core &core) {
 }
 
 void TitleMenu::begin(Core &core) {
-  leadsWithContinue_ = session(core).autosave.hasContinue(core);
+  leadsWithContinue_ = core.mem_r32(kGameInMemory) != 0 || session(core).autosave.hasContinue(core);
   call(core, kScreenReset);
   call(core, kShowGraphic, {4});
   call(core, kSetMusic, {0x13});
   fields_ = 0;
   row_ = 0;
-  cursorY_ = static_cast<std::int32_t>(firstRowY());
+  cursorY_ = static_cast<std::int32_t>(kFirstRowY);
   targetY_ = cursorY_;
   yieldField(core);
 }
@@ -154,20 +154,8 @@ std::optional<std::uint32_t> TitleMenu::field(Core &core) {
   if (core.mem_r32(kEvent) == 0 && cursorY_ == targetY_) {
     const bool confirmed = (pad & kConfirm) != 0 && (previous & kConfirm) == 0 && fields_ >= kConfirmGraceFields;
     if (confirmed) {
-      const Row &row =
-          leadsWithContinue_ && row_ == 0 ? kContinueRow : kRetailRows[row_ - (leadsWithContinue_ ? 1 : 0)];
-      if (leadsWithContinue_ && row_ == 0 && !session(core).autosave.continueNewest(core)) {
-        lucent::warn("ts2-autosave", "CONTINUE GAME chosen but the newest copy could not be loaded");
-      }
       sound(0);
-      if (row.event == kOptionsEvent) {
-        fields_ = kConfirmGraceFields;
-        game_options::open(core);
-      } else {
-        core.mem_w32(kEvent, row.event);
-        core.mem_w32(kExitFields, kExitCountdown);
-        call(core, kFade, {0, 0, 0, 0xC});
-      }
+      choose(core, static_cast<Row>(static_cast<std::int32_t>(firstRow()) + row_));
     }
     if (!confirmed && (pad & kDown) != 0 && (previous & kDown) == 0 &&
         targetY_ < static_cast<std::int32_t>(lastRowY())) {
@@ -175,7 +163,7 @@ std::optional<std::uint32_t> TitleMenu::field(Core &core) {
       ++row_;
       sound(1);
     }
-    if (!confirmed && (pad & kUp) != 0 && (previous & kUp) == 0 && targetY_ > static_cast<std::int32_t>(firstRowY())) {
+    if (!confirmed && (pad & kUp) != 0 && (previous & kUp) == 0 && targetY_ > static_cast<std::int32_t>(kFirstRowY)) {
       targetY_ -= rowStep();
       --row_;
       sound(1);
@@ -217,6 +205,49 @@ std::optional<std::uint32_t> TitleMenu::field(Core &core) {
   return std::nullopt;
 }
 
+void TitleMenu::choose(Core &core, Row row) {
+  const auto leave = [&core](std::uint32_t event) {
+    core.mem_w32(kEvent, event);
+    core.mem_w32(kExitFields, kExitCountdown);
+    call(core, kFade, {0, 0, 0, 0xC});
+  };
+  switch (row) {
+  case Row::resume:
+    if (core.mem_r32(kGameInMemory) == 0 && !session(core).autosave.continueNewest(core)) {
+      lucent::warn("ts2-autosave", "CONTINUE GAME chosen but the newest copy could not be loaded");
+    }
+    leave(kStartEvent);
+    return;
+  case Row::start:
+    session(core).autosave.newGame(core);
+    leave(kStartEvent);
+    return;
+  case Row::options:
+    fields_ = kConfirmGraceFields;
+    game_options::open(core);
+    return;
+  case Row::saves:
+    leave(kSavesEvent);
+    return;
+  case Row::movies:
+    leave(kMoviesEvent);
+    return;
+  case Row::quit:
+    core.game->hostInput.requestQuit();
+    return;
+  }
+}
+
+void TitleMenu::drawQuit(Core &core, std::uint32_t y) {
+  const std::uint32_t text = core.r[29] - kQuitLabelRoom;
+  core.r[29] = text;
+  for (std::uint32_t i = 0; i != kQuitLabelRoom; ++i) {
+    core.mem_w8(text + i, i < kQuitLabel.size() ? static_cast<std::uint8_t>(kQuitLabel[i]) : 0u);
+  }
+  call(core, kDrawText, {y, text, 0x80});
+  core.r[29] = text + kQuitLabelRoom;
+}
+
 void TitleMenu::drawRows(Core &core, std::uint32_t pulse) {
   // 0x80046078 takes seven arguments; the last three are on the stack.
   const std::uint32_t frame = core.r[29] - 32;
@@ -229,15 +260,28 @@ void TitleMenu::drawRows(Core &core, std::uint32_t pulse) {
     callGuestToReturn(core, {kDrawCursor, kMenu, arguments, pulse, "title menu"});
   }
   core.r[29] = frame + 32;
-  std::uint32_t y = firstRowY();
-  if (leadsWithContinue_) {
-    call(core, kDrawText, {y, kContinueLabel, 0x80});
-    y += rowStep();
-  }
-  for (const Row &row : kRetailRows) {
-    const bool first = &row == &kRetailRows.front();
-    const std::uint32_t label = first && core.mem_r32(kStartingGameFlag) != 0 ? kContinueLabel : row.label;
-    call(core, kDrawText, {y, label, 0x80});
+  std::uint32_t y = kFirstRowY;
+  for (std::int32_t row = 0; row != rowCount(); ++row) {
+    switch (static_cast<Row>(static_cast<std::int32_t>(firstRow()) + row)) {
+    case Row::resume:
+      call(core, kDrawText, {y, kContinueLabel, 0x80});
+      break;
+    case Row::start:
+      call(core, kDrawText, {y, kStartLabel, 0x80});
+      break;
+    case Row::options:
+      call(core, kDrawText, {y, kOptionsLabel, 0x80});
+      break;
+    case Row::saves:
+      call(core, kDrawText, {y, kMemoryCardLabel, 0x80});
+      break;
+    case Row::movies:
+      call(core, kDrawText, {y, kMovieViewerLabel, 0x80});
+      break;
+    case Row::quit:
+      drawQuit(core, y);
+      break;
+    }
     y += rowStep();
   }
   call(core, kDrawText, {kHintY, kHintLabel, 0x80});

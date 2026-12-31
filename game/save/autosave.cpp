@@ -31,11 +31,12 @@ constexpr std::uint32_t kPadInit = 0x8003EEF0u;
 constexpr std::uint32_t kShowGraphic =
     0x8003D084u; // the prompt's graphic: its rectangles are where the icon is read from
 constexpr std::uint32_t kScreenReset = 0x800D6614u;  // the MEMORY overlay's screen state, first thing its screens run
+constexpr std::uint32_t kPrepareState = 0x80078C34u; // a new game's state
 constexpr std::uint32_t kCaptureState = 0x80078C84u; // game variables into the 0x50-byte state
 constexpr std::uint32_t kCommitState = 0x80078CC4u;  // the state into the game variables
 constexpr std::uint32_t kState = 0x800C1608u;
 constexpr std::uint32_t kStateBytes = 0x50;
-constexpr std::uint32_t kSelectionActive = 0x800A1420u; // title row 0 reads CONTINUE GAME while set
+constexpr std::uint32_t kSelectionActive = 0x800A1420u; // a game is in memory
 
 // The MEMORY overlay's card screen.
 constexpr std::uint32_t kWorkAreaBase = 0x800A124Cu;
@@ -226,7 +227,14 @@ std::optional<std::vector<std::uint8_t>> validNewest(Core &core) {
 }
 
 bool Autosave::hasContinue(Core &core) {
-  return enabled() && core.mem_r32(kSelectionActive) == 0 && validNewest(core).has_value();
+  return enabled() && validNewest(core).has_value();
+}
+
+void Autosave::newGame(Core &core) {
+  call(core, kPrepareState, kState);
+  call(core, kCommitState, kState);
+  session(core).keptPickups.begin();
+  core.mem_w32(kSelectionActive, 0);
 }
 
 bool Autosave::continueNewest(Core &core) {

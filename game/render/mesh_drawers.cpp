@@ -19,14 +19,14 @@ namespace {
 
 } // namespace
 
-std::optional<MeshDrawInputs> MeshDrawers::plan(const EmitMemory &memory, const MeshDrawCall &call) {
+bool MeshDrawers::handles(const EmitMemory &memory, const MeshDrawCall &call) {
   switch (call.drawer) {
   case RigidMeshDrawer::kEntry:
-    return RigidMeshDrawer::plan(memory, call);
+    return RigidMeshDrawer::handlesMesh(memory, call.args[0]);
   case StaticMeshDrawer::kEntry:
-    return StaticMeshDrawer::plan(memory, call);
+    return StaticMeshDrawer::handlesMesh(memory, call.args[0]);
   default:
-    return std::nullopt;
+    return false;
   }
 }
 

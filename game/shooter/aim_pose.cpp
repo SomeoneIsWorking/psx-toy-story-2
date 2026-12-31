@@ -52,6 +52,7 @@ struct Parts {
 constexpr Parts kLegs{.first = 0, .last = 6}; // with the hips
 constexpr Parts kTorso{.first = 7, .last = 19};
 constexpr Parts kLaserArm{.first = 14, .last = 16};
+constexpr std::array<Parts, 2> kWings{{{.first = 11, .last = 12}, {.first = 17, .last = 18}}};
 constexpr std::uint32_t kHips = 6;
 constexpr std::uint32_t kChest = 13;
 constexpr Vector3 kWaist{0.0, -208.0, 0.0};             // the chest's joint with the hips
@@ -108,13 +109,14 @@ Matrix3 aboutX(double angle) {
   return {{{1.0, 0.0, 0.0}, {0.0, c, -s}, {0.0, s, c}}};
 }
 
-void turnParts(Core &core, const Parts &parts, const Matrix3 &turn, const Vector3 &about) {
+// Turns the parts about `about`, which goes to `to`.
+void carryParts(Core &core, const Parts &parts, const Matrix3 &turn, const Vector3 &about, const Vector3 &to) {
   for (std::uint32_t part = parts.first; part <= parts.last; ++part) {
     const std::uint32_t at = partAt(part);
     const Vector3 offset = offsetOf(core, part);
     const Matrix3 rows = rotationOf(core, part);
     for (std::uint32_t row = 0; row < 3u; ++row) {
-      double place = about[row];
+      double place = to[row];
       for (std::uint32_t axis = 0; axis < 3u; ++axis) {
         place += turn[row][axis] * (offset[axis] - about[axis]);
       }
@@ -130,6 +132,10 @@ void turnParts(Core &core, const Parts &parts, const Matrix3 &turn, const Vector
       }
     }
   }
+}
+
+void turnParts(Core &core, const Parts &parts, const Matrix3 &turn, const Vector3 &about) {
+  carryParts(core, parts, turn, about, about);
 }
 
 // Where frame `frame` of the run stands in its sequence.
@@ -190,6 +196,55 @@ void AimPose::turnLegs(Core &core, const Stance &stance) {
   legs_ = after(legs_, wanted, stance.ticks);
 }
 
+// The raised arm takes the whole upper layer of the double jump's animation, wings with it: they are posed by it
+// again and carried over to the chest as the arm has it.
+void AimPose::openWings(Core &core) {
+  using Words = std::array<std::uint32_t, kPartBytes / 4u>;
+  std::array<Words, kTorso.last - kTorso.first + 1u> held{};
+  const auto each = [&held](auto &&visit) {
+    for (std::uint32_t part = kTorso.first; part <= kTorso.last; ++part) {
+      for (std::uint32_t word = 0; word < kPartBytes / 4u; ++word) {
+        visit(part, partAt(part) + 4u * word, held[part - kTorso.first][word]);
+      }
+    }
+  };
+  each([&core](std::uint32_t, std::uint32_t at, std::uint32_t &word) {
+    word = core.mem_r32(at);
+  });
+  const Matrix3 aimed = rotationOf(core, kChest);
+  const Vector3 chest = offsetOf(core, kChest);
+
+  const std::uint32_t upper = core.mem_r32(kAnimations + kDoubleJump * kAnimationBytes + kAnimationUpper);
+  const std::uint32_t animation = core.mem_r32(core.mem_r32(kModelAnimations) + 8u + 4u * upper);
+  {
+    const psx::cpu::GuestCalls calls(core);
+    core.mem_w32(kPosingUpper, 1u);
+    psx::cpu::callGuestNow(core, kOwner, kPoseParts, animation, core.mem_r32(kPlayer + kPlayerFrame), 0u, 1u);
+    core.mem_w32(kPosingUpper, 0u);
+  }
+
+  const Matrix3 jumping = rotationOf(core, kChest);
+  Matrix3 turn{};
+  for (std::size_t row = 0; row < 3; ++row) {
+    for (std::size_t column = 0; column < 3; ++column) {
+      for (std::size_t axis = 0; axis < 3; ++axis) {
+        turn[row][column] += aimed[row][axis] * jumping[column][axis];
+      }
+    }
+  }
+  const Vector3 from = offsetOf(core, kChest);
+  for (const Parts &wing : kWings) {
+    carryParts(core, wing, turn, from, chest);
+  }
+  each([&core](std::uint32_t part, std::uint32_t at, std::uint32_t &word) {
+    if (std::ranges::none_of(kWings, [part](const Parts &wing) {
+          return part >= wing.first && part <= wing.last;
+        })) {
+      core.mem_w32(at, word);
+    }
+  });
+}
+
 void AimPose::shape(Core &core) const {
   if (std::abs(legs_) >= 1.0) {
     turnParts(core, kLegs, aboutY(legs_), posed(core, kHips, kWaist));
@@ -243,8 +298,12 @@ void AimPose::update(Core &core, const Stance &stance) {
   core.mem_w32(kPlayer + kPlayerForwardSpeed, forward);
   core.mem_w32(kPlayer + kPlayerSideSpeed, side);
   // An animation of the whole body ends a shot; that is kept, the raised arm is not.
-  const bool ended = fire > 0 && armed != 0u && core.mem_r32(kFireFields) == 0u;
+  const bool armUp = armed != 0u && core.mem_r32(kFireFields) != 0u;
+  const bool ended = fire > 0 && armed != 0u && !armUp;
   core.mem_w32(kFireFields, ended ? 0u : static_cast<std::uint32_t>(fire));
+  if (stance.aiming && armUp && core.mem_r16s(kPlayer + kPlayerAnimated) == kDoubleJump) {
+    openWings(core);
+  }
   shape(core);
 }
 

@@ -10,10 +10,10 @@ namespace ts2 {
 
 class MeshDrawers {
 public:
-  // The call's inputs when its drawer has a native body for all of it; nullopt leaves it on the guest original.
-  static std::optional<MeshDrawInputs> plan(const psx::present::EmitMemory &memory, const MeshDrawCall &call);
+  // Whether the call's drawer has a native body for all of its mesh; else it stays on the guest original.
+  static bool handles(const psx::present::EmitMemory &memory, const MeshDrawCall &call);
 
-  // nullopt when the call reaches a path without a native body: the memory is then dirty and must be discarded.
+  // nullopt when the call reaches a path without a native body: the memory is then dirty.
   static std::optional<MeshDrawResult> run(const psx::present::EmitMemory &memory, const MeshDrawCall &call);
 };
 

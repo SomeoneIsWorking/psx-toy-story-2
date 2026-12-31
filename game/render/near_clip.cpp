@@ -121,8 +121,7 @@ NearClip::NearClip(const MeshCpu &c) : c_(c) {
 }
 
 bool NearClip::open() const {
-  const psx::present::EmitMemory &memory = c_.memory();
-  return !memory.hosted() && session(memory.core()).slotlessPackets.open();
+  return session(c_.memory().core()).slotlessPackets.open();
 }
 
 NearClip::Position NearClip::positionOf(const Corner &corner) const {

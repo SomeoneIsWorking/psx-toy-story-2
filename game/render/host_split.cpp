@@ -25,7 +25,7 @@ void HostSplit::install(Core &core) {
 }
 
 bool HostSplit::available(const MeshCpu &c) {
-  return !c.splitOnHost && !c.memory().hosted() && session(c.memory().core()).slotlessPackets.open();
+  return !c.splitOnHost && session(c.memory().core()).slotlessPackets.open();
 }
 
 std::uint32_t HostSplit::polygonPacket() {

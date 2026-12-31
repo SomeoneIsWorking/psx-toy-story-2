@@ -19,7 +19,7 @@ Frame loop: owned. `stepResidentFrame` runs the resident loop `0x8007A9E8`'s upd
 | `createFrameDriver`, `ts2::FrameDriver` | `game/frame/frame_driver.*` | The `FrameDriver`: an armed dev warp, then one `stepResidentFrame` per step, metered for `PSXPORT_DEBUG=perf` |
 | `Autosave` | `game/save/autosave.*` | `PSXPORT_TS2_AUTOSAVE` (on by default): the between-level save prompt `0x80041818` answered by the retail `WriteSave` into psxport `CardAutosave` host copies (`stepLevelScreens`' prompt stage in `frame_boundary.cpp`), `hasContinue` / `continueNewest` for the title's leading CONTINUE GAME row, the player's own saves kept as copies (`WriteCardFile` `0x800DE678` hook, installed with the MEMORY overlay, which also installs `TitleMenu`) |
 | `KeptPickups` | `game/save/kept_pickups.*` | `PSXPORT_TS2_KEEP_COLLECTED` (off by default): what a visit took from a level, put back after the next level start, held in `<card>.kept` per save (plan 0111) |
-| `TitleMenu` | `game/front_end/title_menu.*` | MEMORY `0x800D7D78`, one field per turn, the retail rows (START GAME or CONTINUE GAME, OPTIONS, MEMORY CARD, MOVIE VIEWER) with a leading CONTINUE GAME that loads the newest copy when no load has been made yet (`PSXPORT_TS2_AUTOSAVE`); OPTIONS opens the port's menu |
+| `TitleMenu` | `game/front_end/title_menu.*` | MEMORY `0x800D7D78`, one field per turn, CONTINUE GAME (the game in memory, else the newest save), START GAME (always a new game), OPTIONS, MEMORY CARD, MOVIE VIEWER and QUIT GAME (0115, 0116); OPTIONS opens the port's menu |
 | `pause_menu` | `game/front_end/pause_menu.*` | The pause menu `0x800742C4`: CONTINUE, OPTIONS (the port's menu), EXIT LEVEL, EXIT GAME, by renaming the program's strings and choosing the retail page behind each row |
 | `game_options` | `game/options/game_options.*` | The volumes and the camera mode held by the settings file, the saved state `0x800C160C`..`E` following them; `open`, the port's menu from the game's OPTIONS (plan 0089) |
 | the menu | `assets/menu/`, `tools/art/menu_art.py` | The port's menu as the game's: pages, styles, font, and the script that draws its pictures |
@@ -46,7 +46,7 @@ Frame loop: owned. `stepResidentFrame` runs the resident loop `0x8007A9E8`'s upd
 | `LookAim` | `game/camera/look_aim.*`, `camera_facts.h` | The mouse and the touch drag on the first-person view's yaw and pitch, before `0x80066328` |
 | `StickCamera` | `game/camera/stick_camera.*` | `0x80067440`, the follow camera's target: with `PSXPORT_TS2_RIGHT_STICK_CAMERA` (on by default) the right stick turns the orbit yaw by the L2/R2 step under the look camera's stick curve, the mouse and the touch drag turn it by their own way, and the update runs Camera Mode Passive until L2/R2, a scripted camera, the demo or another level |
 | `ShoulderAim` | `game/shooter/shoulder_aim.*`, `shooter_facts.h` | The third-person shooter mode while its button is held (plan 0079), on psxport's `shoulder/`: who has the camera, Buzz's heading and walk, the crosshair's point, the laser and the disc sent there |
-| `AimPose` | `game/shooter/aim_pose.*` | His body in that mode, around `PlayerPose` `0x80079DD4`: raised arm, legs turned to where he moves, the run backwards |
+| `AimPose` | `game/shooter/aim_pose.*` | His body in that mode, around `PlayerPose` `0x80079DD4`: raised arm, legs turned to where he moves, the run backwards, the wings of a double jump behind the arm (0113) |
 | - | `game/shooter/world_ray.*` | The game's own rays through the level and its enemies |
 | `VisorReflection` | `game/camera/visor_reflection.*` | `0x80066328`, the first-person look: with `PSXPORT_TS2_NO_VISOR_REFLECTION` (off by default) the visor reflection, `AreaObjects` entry `0x2D`, gets the world-object kind 5 the look itself hides it with, after each look update |
 | `InputPhase` | `game/input/recording_phase.*` | The replay key from four guest words that hold still per screen |
@@ -62,7 +62,7 @@ Frame loop: owned. `stepResidentFrame` runs the resident loop `0x8007A9E8`'s upd
 | `ViewfinderFrame` | `game/front_end/viewfinder_frame.*` | The level select's viewfinder tiles (`0x80046550` for its eight callers) spread to the wide picture, plain stretches repeated in the gaps |
 | `StillPictureMargins` | `game/front_end/still_picture_margins.*` | Black clear colour beside a still picture (`0x8003DEC4`, effect mode 1) |
 | `guestWidescreenPolicy` | `game/widescreen/guest_widescreen.*` | 16:9 from the configured aspect |
-| `ResidentWidescreenCull` | `game/widescreen/resident_widescreen.*` | Widened visibility window `0x80027AF0` and screen rectangle `0x80010000` |
+| `ResidentWidescreenCull` | `game/widescreen/resident_widescreen.*` | Widened visibility window `0x80027AF0` and screen rectangle `0x80010000`, the level select's opening too (0114) |
 | `OrderingTables` | `game/render/ordering_tables.*` | Names both OTs so entries carry their bucket |
 | `MeshSubmitters` | `game/render/mesh_submitters.*` | Overrides `0x800100E4` and `0x80017FF8`: the native body when it covers the call, else the guest original; and the four guest subdividers `0x80014D3C`, `0x80016690`, `0x8001A4D4`, `0x8001B8AC` that original calls, on their native ports |
 | `PanoramaBackdrop` | `game/render/panorama_backdrop.*` | `0x8003EFD4`, the deferred display's effect mode 2: the level's panorama strip as 64x32 sprites, scrolled by the camera yaw and repeated across `drawnColumns` (retail: -63..511) |
@@ -78,13 +78,13 @@ Frame loop: owned. `stepResidentFrame` runs the resident loop `0x8007A9E8`'s upd
 | `SlotTables` | `game/render/slot_tables.*` | `0x80023C14` and the list merge `0x80027724`: which objects take a slot table from the pool, the table of zeros the others borrow, and the free slots kept for the nearer list |
 | `PacketRoom` | `game/render/packet_room.*` | The world pass's packet pool, emptied into the host between two drawers before it reaches the polygon slots (psxport `HostPackets::makeRoom`) |
 | `HudSides` | `game/render/hud_sides.*` | The HUD `0x80074F80`: its side elements moved to the wide picture's sides |
-| `MeshDrawers` | `game/render/mesh_drawers.*` | The one entry to the ported mesh bodies: plan, run |
-| `StaticMeshDrawer` | `game/render/static_mesh_drawer.*`, `static_mesh_plan.cpp`, `static_mesh_layout.h` | `0x800100E4`, positive-header meshes |
+| `MeshDrawers` | `game/render/mesh_drawers.*` | The one entry to the ported mesh bodies: whether one draws a mesh, and the draw |
+| `StaticMeshDrawer` | `game/render/static_mesh_drawer.*`, `static_mesh_layout.h` | `0x800100E4`, positive-header meshes |
 | `RigidMeshDrawer` | `game/render/rigid_mesh_drawer.*` | `0x80017FF8` |
 | subdividers | `game/render/mesh_subdividers.*`, `quad_split*`, `tri_split*`, `split_*` | `0x80017B6C` and the clip subdividers over `SplitEngine`, which tests the widened screen columns |
 | slot packets | `game/render/slot_packets.*`, `slot_release.*` | Slot fill, link, child release; the packet words both kinds of polygon share |
 | `MeshCpu`, culling | `game/render/mesh_cpu.h`, `mesh_culling.*`, `mesh_scratch.h` | The register-level body over `EmitMemory` and `core.gte()`, scratchpad `0x1F800000`; `t4..t7` keep their vertices' places (`holdScreen`, `screen`) |
-| mesh format | `game/render/mesh_format.*`, `mesh_draw_call.h`, `memory_range.*` | Resident mesh layout and command walk; a call's registers and read ranges |
+| mesh format | `game/render/mesh_format.*`, `mesh_draw_call.h` | Resident mesh layout and command walk; a call's registers |
 | `ActorIncarnations` | `game/render/actor_incarnation.*` | Actor reset `0x8006A9FC` bumps the object generation |
 | launcher | `tools/run.py`, `tools/resolve_disc.py`, `tools/extract_exe.py`, `tools/discdump.py` | Disc resolution and extraction for the zero-argument launch |
 | run control | `tools/headless_run.py`, `tools/execution_ledger.py`, `tools/route.py` | Hidden-window runs, replays, the run-end ledger |

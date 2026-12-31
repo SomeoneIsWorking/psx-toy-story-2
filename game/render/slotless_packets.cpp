@@ -28,10 +28,6 @@ bool SlotlessPackets::add(const psx::present::EmitMemory &memory, const Polygon 
   if (!open_) {
     return false;
   }
-  // A trial of the walk, whose real run follows.
-  if (memory.hosted()) {
-    return true;
-  }
   Packet packet;
   const PacketShape shape = polygon.shape;
   const PacketWords words = packetWords(memory, shape, polygon.descriptor, polygon.corners, polygon.level);

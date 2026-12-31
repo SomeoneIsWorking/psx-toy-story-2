@@ -11,6 +11,7 @@ inline constexpr std::uint32_t kStickDirection = 0x800494DCu;   // (buttons): se
 inline constexpr std::uint32_t kPlayerTurn = 0x8004A0F0u;       // (player, move): 1 when he is to speed up
 inline constexpr std::uint32_t kPlayerAccelerate = 0x80049BF4u; // (player, move, 1/0/-1)
 inline constexpr std::uint32_t kPlayerPose = 0x80079DD4u;       // picks and poses his animation
+inline constexpr std::uint32_t kPoseParts = 0x800426E0u;        // (animation*, frame 16.16, 0, layer)
 inline constexpr std::uint32_t kPartPoint = 0x80043138u;        // (point*, actor, part): the part's point in the world
 inline constexpr std::uint32_t kFireDisc = 0x8007CA60u;         // (pitch, up)
 inline constexpr std::uint32_t kWorldRay = 0x800614BCu;         // (from*, delta*, 0x8000, camera, thickness)
@@ -29,6 +30,7 @@ inline constexpr std::uint32_t kPlayerFrame = 0x7Cu;     // the frame shown, 16.
 inline constexpr std::uint32_t kPlayerSequence = 0x80u;  // its place in the animation's sequence, 16.16
 inline constexpr std::uint32_t kPlayerAnimation = 0x90u; // s16; 0 runs
 inline constexpr std::uint32_t kPlayerAnimated = 0x92u;  // the one the sequence belongs to
+inline constexpr std::int16_t kDoubleJump = 8;           // the animation whose upper layer opens his wings
 inline constexpr std::uint32_t kPlayerOnGround = 0x9Cu;  // s16, above 0 on the ground and just after
 inline constexpr double kEyeHeight = 0x3000;             // as his first-person view stands
 inline constexpr std::uint32_t kShotHeight = 0x2C00u;    // where a shot starts
@@ -48,7 +50,13 @@ inline constexpr std::uint32_t kGameButtons = 0x800A15BCu;
 inline constexpr std::uint32_t kDirectionButtons = 0xF0u;
 inline constexpr std::uint32_t kFields = 0x800A1174u; // the fields this update stands for
 inline constexpr std::uint32_t kDemoPlayback = 0x800A120Cu;
-inline constexpr std::uint32_t kMuzzle = 0x800C2E88u; // the laser's end in the world, set by the pose
+// By animation, 0x14 bytes: its sequence, then the model animation of all above his legs.
+inline constexpr std::uint32_t kAnimations = 0x8009DC64u;
+inline constexpr std::uint32_t kAnimationBytes = 0x14u;
+inline constexpr std::uint32_t kAnimationUpper = 4u;
+inline constexpr std::uint32_t kModelAnimations = 0x800C7268u; // the model, its animation pointers from +8
+inline constexpr std::uint32_t kPosingUpper = 0x800A0D38u;     // 1 while the pose update has the upper layer posed
+inline constexpr std::uint32_t kMuzzle = 0x800C2E88u;          // the laser's end in the world, set by the pose
 
 // The camera drawn: three s32, then pitch (down positive), yaw and roll, s16.
 inline constexpr std::uint32_t kShownCamera = 0x800C1540u;

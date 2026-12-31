@@ -95,8 +95,7 @@ bool SlotTables::borrowed(Core &core) {
 }
 
 bool SlotTables::reserved(const psx::present::EmitMemory &memory, std::uint32_t cursor) {
-  // A trial of a draw holds only what the draw may use up.
-  if (memory.hosted() || !session(memory.core()).slotTables.reserving_) {
+  if (!session(memory.core()).slotTables.reserving_) {
     return false;
   }
   const std::uint32_t last = cursor + 2u * kReserve;

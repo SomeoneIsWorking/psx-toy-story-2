@@ -1,7 +1,6 @@
 // The static mesh submitter 0x800100E4, ported: a command stream of textured and plain quads and triangles over
 // an eight-byte vertex array, each primitive projected, culled, given a retained packet slot, subdivided when it
-// is near the camera, and linked into the ordering table. One body serves the guest override, the trial that
-// vets a call and the render of a saved call.
+// is near the camera, and linked into the ordering table.
 #pragma once
 
 #include "emit_memory.h"
@@ -17,18 +16,12 @@ public:
 
   // Whether a command with this opcode has a native handler.
   static bool handles(std::uint32_t opcode);
-  // Whether the body draws every polygon of the mesh.
+  // Whether the body draws every polygon of the mesh. Nothing else may decide it: the guest's own drawer rounds the
+  // texture places of a split, so a mesh that went to one and the other in turn would shake (issue 0112).
   static bool handlesMesh(const psx::present::EmitMemory &memory, std::uint32_t mesh);
 
-  // The call's inputs when its mesh is one the body handles and a trial run over host copies of them reaches
-  // only native code; nullopt leaves the call on the guest original.
-  static std::optional<MeshDrawInputs> plan(const psx::present::EmitMemory &memory, const MeshDrawCall &call);
-
-  // nullopt when the call reaches a path with no native body; memory is then dirty and must be discarded.
+  // nullopt when the call reaches a path with no native body; memory is then dirty.
   static std::optional<MeshDrawResult> run(const psx::present::EmitMemory &memory, const MeshDrawCall &call);
-
-  // The ordering table the call links into.
-  static std::uint32_t orderingTable(const psx::present::EmitMemory &memory);
 };
 
 } // namespace ts2

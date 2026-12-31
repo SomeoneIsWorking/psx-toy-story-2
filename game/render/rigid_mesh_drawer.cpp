@@ -10,6 +10,7 @@
 #include "render/slotless_packets.h"
 #include "runtime/session.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdlib>
 #include <lucent/log.h>
@@ -24,11 +25,9 @@ namespace {
 
 using namespace mesh_scratch;
 
-constexpr std::uint32_t kScratchBytes = 0x100u;
 constexpr std::uint32_t kBlendBias = kMeshScratch + 0x3Cu;
 constexpr std::uint32_t kBucketOffsets = 0x800A1108u;
 constexpr std::uint32_t kOtzLimit = 0x800A1184u;
-constexpr std::uint32_t kPacketBytes = 0x40u;
 constexpr std::uint32_t kMaxPrimitives = 0x10000u;
 
 struct Kind {
@@ -344,55 +343,14 @@ MeshDrawResult RigidMeshDrawer::run(const EmitMemory &memory, const MeshDrawCall
   return Walk(memory, call).run();
 }
 
-std::optional<MeshDrawInputs> RigidMeshDrawer::plan(const EmitMemory &m, const MeshDrawCall &call) {
-  const std::optional<ResidentMeshStream> stream = walkResidentMesh(m, call.args[0]);
-  if (!stream || stream->layout.hasAuxiliaryVertexRecords || stream->primitives >= kMaxPrimitives) {
-    return std::nullopt;
-  }
-  for (const ResidentMeshCommand &command : stream->commands) {
-    if (!command.terminal && !kindOf(command.opcode)) {
-      return std::nullopt;
-    }
-  }
-  MeshDrawInputs inputs;
-  inputs.packets = stream->primitives;
-  inputs.meshBytes = stream->end - call.args[0];
-  std::vector<MemoryRange> &ranges = inputs.ranges;
-  ranges.push_back({call.args[0], stream->end - call.args[0]});
-  ranges.push_back({call.args[3] + 0xCu, sizeof(std::uint32_t)});
-  for (const std::uint32_t global : {kBucketOffsets, kOtzLimit, kInstanceSlotTable}) {
-    ranges.push_back({global, sizeof(std::uint32_t)});
-  }
-  ranges.push_back({facts::kTexturePages, facts::kTexturePageTableBytes});
-  const std::uint32_t table = m.mem_r32(kInstanceSlotTable);
-  ranges.push_back({table, stream->primitives * 2u});
-  const std::uint32_t packets = m.mem_r32(kSlotPacketBase);
-  const std::uint32_t alt = m.mem_r32(kAltPackets);
-  std::uint32_t unslotted = 0;
-  std::uint32_t slotted = 0;
-  for (std::uint32_t entry = 0; entry != stream->primitives; ++entry) {
-    const std::uint32_t slot = m.mem_r16(table + entry * 2u);
-    if (slot == 0u) {
-      ++unslotted;
-    } else {
-      ++slotted;
-      ranges.push_back({packets + slot * 4u, kPacketBytes});
-    }
-  }
-  const std::uint32_t free = m.mem_r32(kFree);
-  ranges.push_back({free, (unslotted + 1u) * 2u});
-  for (std::uint32_t i = 0; i != unslotted; ++i) {
-    const std::uint32_t slot = m.mem_r16(free + i * 2u);
-    if (slot == 0u) {
-      break;
-    }
-    ranges.push_back({packets + slot * 4u, kPacketBytes});
-    ranges.push_back({alt + slot * 4u, kPacketBytes});
-  }
-  ranges.push_back({m.mem_r32(kReleased), (slotted + 1u) * 2u});
-  ranges.push_back({kMeshScratch, kScratchBytes});
-  inputs.ranges = unionOf(std::move(ranges));
-  return inputs;
+bool RigidMeshDrawer::handlesMesh(const EmitMemory &memory, std::uint32_t mesh) {
+  const std::optional<ResidentMeshStream> stream = walkResidentMesh(memory, mesh);
+  return stream && !stream->layout.hasAuxiliaryVertexRecords && stream->primitives < kMaxPrimitives &&
+         std::ranges::all_of(
+             stream->commands,
+             [](const ResidentMeshCommand &command) {
+               return command.terminal || kindOf(command.opcode).has_value();
+             });
 }
 
 } // namespace ts2

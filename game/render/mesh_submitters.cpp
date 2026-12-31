@@ -42,7 +42,7 @@ template <std::uint32_t Submitter> void submit(Core *core) {
       Submitter, {core->r[4], core->r[5], core->r[6], core->r[7]}, core->r[3], core->r[31], core->r[22]};
   const psx::cpu::DepthUnit unit(core->gte(), viewUnit(Submitter), Submitter == kCoarse ? -kCoarseBehind : 0.0f);
   const psx::present::EmitMemory guest(*core);
-  if (!MeshDrawers::plan(guest, call)) {
+  if (!MeshDrawers::handles(guest, call)) {
     if (SlotTables::borrowed(*core)) {
       core->r[2] = 1; // nothing drawn
       return;
@@ -53,7 +53,7 @@ template <std::uint32_t Submitter> void submit(Core *core) {
   spillSavedRegisters(*core);
   const std::optional<MeshDrawResult> result = MeshDrawers::run(guest, call);
   if (!result) {
-    lucent::error("ts2-mesh", "planned call 0x{:08X} on mesh 0x{:08X} left its native body", Submitter, call.args[0]);
+    lucent::error("ts2-mesh", "call 0x{:08X} on mesh 0x{:08X} left its native body", Submitter, call.args[0]);
     std::abort();
   }
   core->r[2] = result->v0;

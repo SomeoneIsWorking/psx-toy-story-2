@@ -18,8 +18,10 @@ public:
   // Replaces the SAVE GAME? prompt 0x80041818 with the retail save routine; false when the setting is off and the
   // retail prompt must run.
   bool offer(Core &core);
-  // The title menu leads with CONTINUE GAME: a valid newest copy exists and no load has already made the first row one.
+  // A valid newest copy exists.
   bool hasContinue(Core &core);
+  // A new game takes the place of the one in memory; no save changes.
+  void newGame(Core &core);
   // The newest copy becomes the game state CONTINUE GAME starts. False without a valid one.
   bool continueNewest(Core &core);
   // The MEMORY overlay is resident: the player's own saves become copies too.

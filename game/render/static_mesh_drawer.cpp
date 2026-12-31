@@ -76,6 +76,7 @@ const Handler *handlerOf(std::uint32_t opcode) {
   }
 }
 
+constexpr std::uint32_t kMaxPrimitives = 0x10000u;
 constexpr std::uint32_t kSubdivideNear = 3072u; // bucket offsets past these halve and quarter the texture UVs
 constexpr std::uint32_t kSubdivideFar = 4224u;
 
@@ -734,12 +735,18 @@ bool StaticMeshDrawer::handles(std::uint32_t opcode) {
   return handlerOf(opcode) != nullptr;
 }
 
-std::optional<MeshDrawResult> StaticMeshDrawer::run(const EmitMemory &memory, const MeshDrawCall &call) {
-  return Walk(memory, call).run();
+bool StaticMeshDrawer::handlesMesh(const EmitMemory &memory, std::uint32_t mesh) {
+  const std::optional<ResidentMeshStream> stream = walkResidentMesh(memory, mesh);
+  return stream && !stream->layout.hasAuxiliaryVertexRecords && stream->primitives < kMaxPrimitives &&
+         std::ranges::all_of(
+             stream->commands,
+             [](const ResidentMeshCommand &command) {
+               return command.terminal || handles(command.opcode);
+             });
 }
 
-std::uint32_t StaticMeshDrawer::orderingTable(const EmitMemory &memory) {
-  return memory.mem_r32(kOrderingTable);
+std::optional<MeshDrawResult> StaticMeshDrawer::run(const EmitMemory &memory, const MeshDrawCall &call) {
+  return Walk(memory, call).run();
 }
 
 } // namespace ts2

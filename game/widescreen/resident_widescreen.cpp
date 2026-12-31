@@ -22,6 +22,11 @@ constexpr std::uint32_t kCullRight = 6;
 constexpr std::uint32_t kScreenRectPublisherLeaf = 0x80010000u;
 constexpr std::uint32_t kPublishedLeft = 4; // $a0
 constexpr std::uint32_t kPublishedRight = 5;
+// The level select's box is the opening of its viewfinder (0x8002A070), whose frame stands at the picture's edges.
+constexpr std::uint32_t kLevelId = 0x800A16A8u;
+constexpr std::uint32_t kLevelSelect = 0x10u;
+constexpr std::int32_t kOpeningLeft = 0x18;
+constexpr std::int32_t kOpeningRight = 0x1E8;
 
 // libgte's DivideGT4, which the hierarchical drawer 0x8002B6F0 hands its near quads. It drops a piece that lies past
 // the GTE's screen centre by more than half the width in its DIVPOLYGON4, 0x200 for good.
@@ -48,7 +53,15 @@ void objectCullOverride(Core *core) {
 }
 
 void screenRectPublisherOverride(Core *core) {
-  widenColumns(*core, kPublishedLeft, kPublishedRight);
+  const bool opening = core->mem_r32(kLevelId) == kLevelSelect && core->r[kPublishedLeft] == kOpeningLeft &&
+                       core->r[kPublishedRight] == kOpeningRight;
+  if (opening) {
+    const ScreenColumns drawn = ResidentWidescreenCull::drawnColumns(*core);
+    core->r[kPublishedLeft] = static_cast<std::uint32_t>(kOpeningLeft + drawn.left);
+    core->r[kPublishedRight] = static_cast<std::uint32_t>(kOpeningRight + drawn.right - kRetailColumns);
+  } else {
+    widenColumns(*core, kPublishedLeft, kPublishedRight);
+  }
   psx::cpu::callOriginalToReturn(
       *core, kScreenRectPublisherLeaf, psx::cpu::ExecutionBudget::currentTurn(*core), "screen rect publisher original");
 }

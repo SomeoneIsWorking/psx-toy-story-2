@@ -1,5 +1,6 @@
 // aim_pose.h — Buzz's body while he aims over the shoulder. His own animations: the run, forwards or backwards, with
-// the legs turned to where he moves, and over it the raised arm of a shot, tilted to where he aims.
+// the legs turned to where he moves, and over it the raised arm of a shot, tilted to where he aims. A double jump opens
+// his wings behind the arm.
 #pragma once
 
 #include <cstdint>
@@ -28,6 +29,7 @@ private:
   void turnLegs(Core &core, const Stance &stance);
   void moveArm(const Stance &stance);
   [[nodiscard]] std::uint32_t armShown(std::int32_t fire, bool aiming) const;
+  static void openWings(Core &core);
   void shape(Core &core) const;
 
   double arm_ = 0.0; // where the arm is in the shot's animation, in its fields; 0 is down
