@@ -96,7 +96,6 @@ Runtime::Runtime()
       vsync_({.entry = kVSync, .queryCounter = facts::kVSyncQueryCounter}), libgpu_(kLibgpu),
       dmaCallbacks_(kDmaCallbackTable), libcd_(kLibcd, kLibcdWorkArea, kCdReadyCallback, {}),
       pad_({.slot0Buffer = PadOwner::kSlot0Buffer, .slot1Buffer = PadOwner::kSlot1Buffer}) {
-  applyStraightTexturesDefault();
 }
 
 void Runtime::startProgram(Core &core) {
@@ -121,6 +120,7 @@ void Runtime::registerOverrides(Game &game) {
   save::KeptPickups::install(game.core);
   title.pad.install(game.core);
   title.stickCamera.install(game.core);
+  ShoulderAim::install(game.core);
   VisorReflection::install(game.core);
   pause_menu::install(game.core);
   OrderingTables::name(game.core);

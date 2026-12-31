@@ -3,14 +3,18 @@
 #include "core.h"
 #include "execution_exit.h"
 #include "facts/guest_facts.h"
+#include "gte.h"
 #include "native_dispatch.h"
 #include "runtime/session.h"
 
 #include <lucent/log.h>
 
+#include <optional>
+
 namespace ts2 {
 namespace {
 
+constexpr unsigned kArgument0 = 4;
 constexpr std::uint32_t kActor = 0x8002518Cu; // draws one actor of the draw list
 // More than any one drawer's packets.
 constexpr std::uint32_t kRoom = 0x4000u;
@@ -43,6 +47,10 @@ void PacketRoom::make(Core &core) const {
 
 void PacketRoom::actor(Core *core) {
   session(*core).packetRoom.make(*core);
+  std::optional<psx::cpu::DepthUnit> named;
+  if (const std::uint32_t actor = core->r[kArgument0]; session(*core).shoulderAim.fades(actor)) {
+    named.emplace(core->gte(), 1.0F, 0.0F, actor);
+  }
   psx::cpu::callOriginalToReturn(*core, kActor, psx::cpu::ExecutionBudget::currentTurn(*core), "actor");
 }
 

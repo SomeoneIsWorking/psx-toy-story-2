@@ -16,6 +16,6 @@ triangle's diagonal; retail hides some of it by splitting near polygons. psxport
 only polygons whose draw site is marked for depth.
 
 ## Fix
-The scenery and the characters are marked for depth (0096), so "Straight textures" works on them, and the title now turns
-it on by default (`applyStraightTexturesDefault`). A saved setting of the player still wins. Seen in every level and boss:
+The scenery and the characters are marked for depth (0096), so psxport's "Steady 3D" (`steady_3d`, on by default) draws
+them straight. A saved setting of the player still wins. Seen in every level and boss:
 boards, tiles, fences and roads run straight.

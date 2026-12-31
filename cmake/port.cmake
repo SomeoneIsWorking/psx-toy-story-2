@@ -14,6 +14,9 @@ set(TOYSTORY2_RUNTIME_SOURCES
   game/camera/look_aim.cpp
   game/camera/stick_camera.cpp
   game/camera/visor_reflection.cpp
+  game/shooter/aim_pose.cpp
+  game/shooter/shoulder_aim.cpp
+  game/shooter/world_ray.cpp
   game/cd/file_transfer.cpp
   game/debug/debug_menu.cpp
   game/debug/dev_warp.cpp

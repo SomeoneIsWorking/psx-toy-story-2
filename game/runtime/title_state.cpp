@@ -96,6 +96,7 @@ void TitleState::restored(Core &core) {
     return;
   }
   driver->drawReplay().forget();
+  own.shoulderAim.forget();
   const std::unique_ptr<Resume> resume = std::move(resume_);
   if (resume) {
     driver->calls() = std::move(resume->calls);

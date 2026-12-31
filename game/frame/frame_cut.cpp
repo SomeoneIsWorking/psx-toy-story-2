@@ -29,6 +29,7 @@ void cameraUpdate(Core *core) {
     return;
   }
   session(*core).frameCut.noteCameraUpdate(direct, (core->mem_r16(FrameCut::kCameraSource) & 1u) != 0u);
+  session(*core).shoulderAim.placeCamera(*core);
 }
 
 } // namespace

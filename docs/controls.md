@@ -44,7 +44,8 @@ down do something only in the first-person view. There the view follows the mous
 | Jump | Space | the thumb, free while W A S D run |
 | Fire Laser | left button, J | under the finger that also aims; J for play without the mouse |
 | Spin, Stomp | Left Shift | held to charge with the little finger while running and jumping |
-| First-Person Aim | right button, F | aiming is on the right button in every game with a mouse |
+| Aim over the Shoulder | right button, held | aiming is on the right button in every game with a mouse |
+| First-Person Aim | F | beside the hand that runs |
 | Lock On, Status | R, Tab | R beside F, for the next target; Tab is where a PC game shows a status |
 | Turn Camera Left, Right | Q, E | for play without the mouse |
 | Confirm | Enter | Space confirms too: it is the same button. On the pause menu Start closes the menu whatever row is chosen, so Enter is not Pause |
@@ -60,7 +61,7 @@ with the saves and Quit game; on the title it opens the port's menu (`FrameDrive
 ## Controller
 
 Left stick runs, right stick turns the camera and, in the first-person view, aims as the left one does (`PadOwner`). A jumps, X fires, B spins, Y goes back in menus, the left bumper is the
-first-person view, the right bumper Lock On and Status, all as on the original. The triggers turned the camera there, which the right
+first-person view, the left trigger held aims over the shoulder, the right bumper Lock On and Status, all as on the original. The triggers turned the camera there, which the right
 stick does now, so they do what triggers do today: **the left one aims, the right one fires.** Someone who switches the right-stick
 camera off can put Turn Camera Left and Right on any button on the Controls page.
 
@@ -71,7 +72,7 @@ stick look up when pushed up.
 ## Touch screen
 
 A stick stands where the left thumb lands; a drag anywhere else turns the camera, and aims in the first-person view. Around the
-right thumb: Jump, the largest, in the corner; Fire above it; Spin beside it; the first-person view and Lock On on the outer arc. Pause is
+right thumb: Jump, the largest, in the corner; Fire above it; Spin beside it; the first-person view, Lock On and Aim over the Shoulder on the outer arc; the last stays down until it is tapped again, as the thumb is needed to look and to fire. Pause is
 small, in the top right corner; its Options row leads to the port's menu. The finger on Fire also turns the camera. Left out: the camera keys (the
 drag) and Back, which only menus use.
 
@@ -81,10 +82,10 @@ The original's CONFIGURE CONTROLLER swaps Fire, Jump and Spin between buttons. W
 game stays on its first setup, which is the published list above (`PadOwner::decode`), and OPTIONS leads to the port's menu, whose Controls
 page is where buttons are changed (plan 0089). A setup saved before goes back to the first.
 
-## The shooter mode to come
+## Aim over the shoulder
 
-Plan 0079 wants a held button that puts the camera behind his shoulder. The right mouse button and the left trigger are its place: it
-takes them from First-Person Aim, which keeps F and the left bumper.
+Held, the right mouse button or the left trigger puts the camera behind his right shoulder with a crosshair in the middle (plan 0079,
+`ShoulderAim`). It is an action of the port's own, not a button of the original, so it can be put on any key.
 
 ## The button pictures
 

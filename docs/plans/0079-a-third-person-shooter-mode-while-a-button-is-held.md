@@ -1,7 +1,7 @@
 ---
 id: 79
 title: A third-person shooter mode while a button is held
-status: planned
+status: in-progress
 state_items: []
 tags: [camera, input, user-request]
 created: 2026-12-23
@@ -10,7 +10,7 @@ created: 2026-12-23
 # A third-person shooter mode while a button is held
 
 Asked for 2026-12-23: the third-person shooter mode recorded for C-12 (psx-c12 plan 0009), here only while an aim button is
-held. Recorded only; not started.
+held. Asked for again 2026-12-31, and started that day.
 
 The model is the Gears of War camera, as in C-12's plan: close behind the right shoulder, the character to the left of the
 picture, a crosshair in the middle. No cover system.
@@ -27,10 +27,18 @@ picture, a crosshair in the middle. No cover system.
 
 The camera moves in and out smoothly as the button is pressed and let go.
 
-## To settle when it starts
+## Decided
 
-- The button. It must not take one the game uses, on a pad or on the keyboard and mouse.
-- How the game picks what the laser hits, and how its own first-person view aims: that view may already lead from a free
-  direction to a shot.
-- Whether Buzz has strafing animations. If not, which of his own fit.
-- What it shares with C-12's mode (camera, crosshair, movement relative to the view) belongs in psxport once both exist.
+- **The button.** Held: the right mouse button, the left trigger, and on a touch screen a button of its own that stays down
+  until it is tapped again. First-Person Aim keeps F and the left bumper. No button of the original is used
+  (`docs/controls.md`).
+- **The laser.** The game's shot is a ray along a yaw and a pitch, which it turns to the nearest enemy by itself. While the
+  button is held it goes to the crosshair's point instead: a ray from the camera, starting past Buzz, through the level and
+  its enemies. A second ray from his chest tells whether something stands between him and that point; the crosshair is grey
+  then, and red on an enemy. The shot reaches seven of the game's lengths instead of four.
+- **His body.** He has no strafing animations. His run plays with the legs turned to where he moves, backwards when he backs
+  away, under the raised arm of his shot, which tilts with the view.
+- **Shared.** Camera placement, stick and mouse as one look and the crosshair are psxport's `runtime/psx/shoulder/`, and
+  C-12's mode uses them too. How he walks, poses and shoots stays here (`game/shooter/`).
+- **Whose camera.** The game's own follow camera runs on underneath, turned behind him, so letting go leads back to it.
+  Climbing, hanging, slides, the first-person view, scripted cameras and the demos keep the game's.

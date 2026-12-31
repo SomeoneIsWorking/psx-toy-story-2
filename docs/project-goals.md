@@ -98,6 +98,16 @@ Success requires the detail to hold across a level without polygons going missin
 
 Contributing state: S019.
 
+## G009 — Aim over the shoulder
+
+The user asked (2026-12-23, again 2026-12-31) for a third-person shooter mode while a button is held: the camera close
+behind Buzz's right shoulder, a crosshair, strafing, and the laser on what is under the crosshair
+(`docs/plans/0079-a-third-person-shooter-mode-while-a-button-is-held.md`).
+
+Success requires the game unchanged while the button is up, no camera in a wall, and shots that land on the crosshair.
+
+Contributing state: S024.
+
 ## Constraints and non-goals
 
 - Guest instructions not deliberately owned by verified native subsystems execute from the

@@ -29,6 +29,7 @@
 #include "runtime/title_state.h"
 #include "save/autosave.h"
 #include "save/kept_pickups.h"
+#include "shooter/shoulder_aim.h"
 
 class Core;
 
@@ -48,6 +49,7 @@ public:
   PadOwner pad;
   StickCamera stickCamera;
   LookAim lookAim;
+  ShoulderAim shoulderAim;
   fmv::GuestMoviePlayer moviePlayer;
   CardScreen cardScreen;
   LevelEndScreen levelEndScreen;

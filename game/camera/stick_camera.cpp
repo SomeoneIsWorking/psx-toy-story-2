@@ -126,6 +126,16 @@ void StickCamera::update(Core &core) {
     return;
   }
   const std::uint8_t mode = core.mem_r8(kCameraMode);
+  if (session(core).shoulderAim.owns()) {
+    // It has the stick and the mouse, and set the orbit behind Buzz.
+    held_ = true;
+    level_ = core.mem_r32(FrameCut::kLevelId);
+    core.mem_w8(kCameraMode, static_cast<std::uint8_t>(mode & ~kCameraModeActive));
+    core.mem_w32(kIdleFields, static_cast<std::uint32_t>(kIdleAfterTurn));
+    original();
+    core.mem_w8(kCameraMode, static_cast<std::uint8_t>(core.mem_r8(kCameraMode) | (mode & kCameraModeActive)));
+    return;
+  }
   if (!take(core)) {
     const std::uint16_t buttons = core.mem_r16(kGameButtons);
     core.mem_w16(kGameButtons, turnedAsNamed(buttons, mode));

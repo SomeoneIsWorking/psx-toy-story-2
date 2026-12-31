@@ -94,6 +94,7 @@ void SlotlessPackets::worldPass(Core *core) {
   self.open_ = false;
   self.linkGathered(*core);
   session(*core).hudSides.place(*core, root);
+  session(*core).shoulderAim.drawCrosshair(*core, root);
 }
 
 void SlotlessPackets::install(Core &core) {

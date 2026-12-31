@@ -28,6 +28,7 @@ with no row runs on the framework alone.
 | 2 | psxport F-INPUT.1 | `game/input/pad_owner.cpp:PadOwner::decode` — the guest's decode `0x8003AC58`, active-low, release `0xFF` |
 | 3 | psxport F-INPUT.2 | `game/input/recording_phase.cpp:InputPhase::of` — the title screen's 30-field Start lockout keyed by screen |
 | 4 | psxport F-INPUT.1 | `game/camera/stick_camera.cpp:StickCamera::update` — the analog packet's right stick (`PadOwner::rightStickX`) turns the follow camera's orbit yaw through `0x80067440`'s Passive L2/R2 turn; right looks right, which is L2's turn, unless inverted (psxport plan 0271) |
+| 5 | psxport 0342 `runtime/psx/shoulder/` | `game/shooter/shoulder_aim.cpp:ShoulderAim` — while the action `shoulder_aim` is held (`HostInput::actionDown`) the stick and the mouse turn its own view; `placeCamera` runs after the camera update, `aimShot` before `0x8007E6F0`, and `0x8004C4F8`, `0x8004A0F0`, `0x80049BF4`, `0x800494DC` move him relative to the view (plan 0079) |
 
 ## F-CD
 

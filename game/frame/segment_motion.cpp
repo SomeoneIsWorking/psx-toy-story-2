@@ -91,6 +91,7 @@ void appendSegment(Core *core) {
 }
 
 void fireShot(Core *core) {
+  session(*core).shoulderAim.aimShot(*core);
   std::array<std::uint32_t, kShotCount * kShotBytes / 4u> before{};
   for (std::uint32_t word = 0; word < before.size(); ++word) {
     before[word] = core->mem_r32(kShots + word * 4u);

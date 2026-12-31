@@ -45,6 +45,9 @@ Frame loop: owned. `stepResidentFrame` runs the resident loop `0x8007A9E8`'s upd
 | `PromptIcons` | `game/render/prompt_icons.*` | The button pictures of the menus, the level card and the signs, handed to psxport's `OutlineGlyphs` as the key or button set (plan 0090) |
 | `LookAim` | `game/camera/look_aim.*`, `camera_facts.h` | The mouse and the touch drag on the first-person view's yaw and pitch, before `0x80066328` |
 | `StickCamera` | `game/camera/stick_camera.*` | `0x80067440`, the follow camera's target: with `PSXPORT_TS2_RIGHT_STICK_CAMERA` (on by default) the right stick turns the orbit yaw by the L2/R2 step under the look camera's stick curve, the mouse and the touch drag turn it by their own way, and the update runs Camera Mode Passive until L2/R2, a scripted camera, the demo or another level |
+| `ShoulderAim` | `game/shooter/shoulder_aim.*`, `shooter_facts.h` | The third-person shooter mode while its button is held (plan 0079), on psxport's `shoulder/`: who has the camera, Buzz's heading and walk, the crosshair's point, the laser and the disc sent there |
+| `AimPose` | `game/shooter/aim_pose.*` | His body in that mode, around `PlayerPose` `0x80079DD4`: raised arm, legs turned to where he moves, the run backwards |
+| - | `game/shooter/world_ray.*` | The game's own rays through the level and its enemies |
 | `VisorReflection` | `game/camera/visor_reflection.*` | `0x80066328`, the first-person look: with `PSXPORT_TS2_NO_VISOR_REFLECTION` (off by default) the visor reflection, `AreaObjects` entry `0x2D`, gets the world-object kind 5 the look itself hides it with, after each look update |
 | `InputPhase` | `game/input/recording_phase.*` | The replay key from four guest words that hold still per screen |
 | `RawDecompressor` | `game/asset/raw_decompressor.*` | DecompressRAW `0x80021190`, the `.RAW` chunk decoder, native over guest RAM in the guest's byte order |
